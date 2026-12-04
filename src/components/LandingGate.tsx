@@ -116,7 +116,7 @@ export const LandingGate: React.FC<LandingGateProps> = ({
               alt="The Shuttle Games"
               className="w-8 h-8 rounded-full border border-amber-500/50 object-contain shrink-0"
             />
-            <span className="font-cinzel text-sm sm:text-base font-bold tracking-wider text-stone-900 dark:text-amber-100 whitespace-nowrap shrink-0">
+            <span className="font-cinzel text-sm sm:text-base font-bold tracking-wide sm:tracking-wider text-stone-900 dark:text-amber-100 whitespace-nowrap shrink-0">
               THE SHUTTLE GAMES
             </span>
           </a>
@@ -180,20 +180,20 @@ export const LandingGate: React.FC<LandingGateProps> = ({
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 lg:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             {/* Left Column: Pure Typographic Brand Statement (No Hero Photo) */}
-            <div className="lg:col-span-7 space-y-7">
+            <div className="lg:col-span-7 space-y-6">
               <div className="space-y-3">
-                <div className="space-y-0.5">
-                  <p className="font-cinzel text-sm sm:text-base font-bold tracking-[0.16em] uppercase text-amber-700 dark:text-amber-400">
+                <div className="space-y-1">
+                  <p className="font-cinzel text-base sm:text-lg font-bold tracking-[0.14em] uppercase text-amber-700 dark:text-amber-400">
                     The Shuttle Games
                   </p>
-                  <p className="text-xs sm:text-sm font-mono uppercase tracking-[0.22em] text-stone-600 dark:text-neutral-400">
+                  <p className="text-sm font-mono uppercase tracking-[0.18em] text-stone-600 dark:text-neutral-400">
                     Badminton Club
                   </p>
                 </div>
 
                 <h1
-                  className="font-cinzel font-bold text-stone-900 dark:text-white tracking-tight text-balance leading-[1.08] pt-1"
-                  style={{ fontSize: 'clamp(2.25rem, 4.4vw, 3.65rem)' }}
+                  className="font-cinzel font-bold text-stone-900 dark:text-white tracking-tight text-balance leading-[1.12] pt-1"
+                  style={{ fontSize: 'clamp(1.9rem, 5.4vw, 3.65rem)' }}
                 >
                   <span className="block">Step Onto The Court.</span>
                   <span className="block text-amber-700 dark:text-amber-300 mt-1">
@@ -206,7 +206,7 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                 </p>
               </div>
 
-              <p className="text-sm sm:text-base text-stone-600 dark:text-neutral-400 leading-relaxed max-w-xl">
+              <p className="text-base text-stone-600 dark:text-neutral-400 leading-relaxed max-w-xl">
                 Sign in with your Tribute Username or register a new profile, scan the Gamemaker&apos;s daily QR code or enter the Game Code, and join live doubles rotations across four arenas.
               </p>
             </div>
@@ -231,7 +231,7 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                       setAuthMode('signin');
                       setFormError(null);
                     }}
-                    className={`min-h-[42px] py-2 px-3 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                    className={`min-h-[44px] py-2 px-3 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap ${
                       authMode === 'signin'
                         ? 'bg-white dark:bg-[#191c27] text-stone-900 dark:text-amber-200 shadow-xs'
                         : 'text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200'
@@ -245,7 +245,7 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                       setAuthMode('signup');
                       setFormError(null);
                     }}
-                    className={`min-h-[42px] py-2 px-3 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                    className={`min-h-[44px] py-2 px-3 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap ${
                       authMode === 'signup'
                         ? 'bg-white dark:bg-[#191c27] text-stone-900 dark:text-amber-200 shadow-xs'
                         : 'text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200'
@@ -260,7 +260,7 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                     <div>
                       <label
                         htmlFor="landing-signin-username"
-                        className="block text-xs font-medium text-stone-700 dark:text-neutral-300 mb-1"
+                        className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1.5"
                       >
                         Tribute Username
                       </label>
@@ -275,14 +275,14 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                           setFormError(null);
                         }}
                         placeholder="Enter your tribute username"
-                        className="w-full min-h-[44px] px-3.5 py-2 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                        className="w-full min-h-[46px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
                       />
                     </div>
 
                     <div>
                       <label
                         htmlFor="landing-signin-password"
-                        className="block text-xs font-medium text-stone-700 dark:text-neutral-300 mb-1"
+                        className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1.5"
                       >
                         Password
                       </label>
@@ -298,13 +298,13 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                             setFormError(null);
                           }}
                           placeholder="Enter your password"
-                          className="w-full min-h-[44px] pl-3.5 pr-11 py-2 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                          className="w-full min-h-[46px] pl-3.5 pr-11 py-2.5 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
                         />
                         <button
                           type="button"
                           onClick={() => setShowSignInPassword((v) => !v)}
                           aria-label={showSignInPassword ? 'Hide password' : 'Show password'}
-                          className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center text-stone-500 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200 rounded-lg"
+                          className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center text-stone-500 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200 rounded-lg"
                         >
                           {showSignInPassword ? (
                             <EyeOff className="w-4 h-4" />
@@ -316,7 +316,7 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                     </div>
 
                     {formError && (
-                      <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/60 text-xs text-red-700 dark:text-red-200 flex items-center gap-2">
+                      <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/60 text-sm text-red-700 dark:text-red-200 flex items-center gap-2">
                         <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
                         <span>{formError}</span>
                       </div>
@@ -324,13 +324,13 @@ export const LandingGate: React.FC<LandingGateProps> = ({
 
                     <button
                       type="submit"
-                      className="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-cinzel font-bold text-xs uppercase tracking-wider shadow-md inline-flex items-center justify-center gap-2 transition-all active:scale-95"
+                      className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-bold text-sm tracking-wide shadow-md inline-flex items-center justify-center gap-2 transition-all active:scale-95"
                     >
                       <span>Sign In</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
 
-                    <p className="text-xs text-center text-stone-500 dark:text-neutral-400">
+                    <p className="text-sm text-center text-stone-500 dark:text-neutral-400">
                       New to The Shuttle Games?{' '}
                       <button
                         type="button"
@@ -401,7 +401,7 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                     <div>
                       <label
                         htmlFor="landing-signup-name"
-                        className="block text-xs font-medium text-stone-700 dark:text-neutral-300 mb-1"
+                        className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1"
                       >
                         Tribute Name
                       </label>
@@ -415,14 +415,14 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                           setFormError(null);
                         }}
                         placeholder="Enter your full name"
-                        className="w-full min-h-[44px] px-3.5 py-2 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                        className="w-full min-h-[46px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
                       />
                     </div>
 
                     <div>
                       <label
                         htmlFor="landing-signup-username"
-                        className="block text-xs font-medium text-stone-700 dark:text-neutral-300 mb-1"
+                        className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1"
                       >
                         Tribute Username
                       </label>
@@ -437,14 +437,14 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                           setFormError(null);
                         }}
                         placeholder="e.g., katniss12"
-                        className="w-full min-h-[44px] px-3.5 py-2 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                        className="w-full min-h-[46px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
                       />
                     </div>
 
                     <div>
                       <label
                         htmlFor="landing-signup-category"
-                        className="block text-xs font-medium text-stone-700 dark:text-neutral-300 mb-1"
+                        className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1"
                       >
                         Skill Category &amp; District
                       </label>
@@ -452,7 +452,7 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                         id="landing-signup-category"
                         value={category}
                         onChange={(e) => setCategory(e.target.value as SkillCategory)}
-                        className="w-full min-h-[44px] px-3.5 py-2 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-sm text-stone-900 dark:text-neutral-100 focus:outline-none focus:border-amber-500"
+                        className="w-full min-h-[46px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 focus:outline-none focus:border-amber-500"
                       >
                         {SKILL_CATEGORIES.map((cat) => (
                           <option key={cat} value={cat}>
@@ -465,7 +465,7 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                     <div>
                       <label
                         htmlFor="landing-signup-bio"
-                        className="block text-xs font-medium text-stone-700 dark:text-neutral-300 mb-1"
+                        className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1"
                       >
                         Short Bio (Optional)
                       </label>
@@ -476,14 +476,14 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                         value={bio}
                         onChange={(e) => setBio(e.target.value)}
                         placeholder="Favorite shot, doubles style, or arena motto..."
-                        className="w-full px-3.5 py-2 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-xs text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 resize-none"
+                        className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 resize-none"
                       />
                     </div>
 
                     <div>
                       <label
                         htmlFor="landing-signup-password"
-                        className="block text-xs font-medium text-stone-700 dark:text-neutral-300 mb-1"
+                        className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1"
                       >
                         Password
                       </label>
@@ -500,13 +500,13 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                             setFormError(null);
                           }}
                           placeholder="Create a password (min. 4 characters)"
-                          className="w-full min-h-[44px] pl-3.5 pr-11 py-2 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                          className="w-full min-h-[46px] pl-3.5 pr-11 py-2.5 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
                         />
                         <button
                           type="button"
                           onClick={() => setShowSignUpPassword((v) => !v)}
                           aria-label={showSignUpPassword ? 'Hide password' : 'Show password'}
-                          className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center text-stone-500 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200 rounded-lg"
+                          className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center text-stone-500 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200 rounded-lg"
                         >
                           {showSignUpPassword ? (
                             <EyeOff className="w-4 h-4" />
@@ -518,7 +518,7 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                     </div>
 
                     {formError && (
-                      <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/60 text-xs text-red-700 dark:text-red-200 flex items-center gap-2">
+                      <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/60 text-sm text-red-700 dark:text-red-200 flex items-center gap-2">
                         <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
                         <span>{formError}</span>
                       </div>
@@ -526,7 +526,7 @@ export const LandingGate: React.FC<LandingGateProps> = ({
 
                     <button
                       type="submit"
-                      className="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-cinzel font-bold text-xs uppercase tracking-wider shadow-md inline-flex items-center justify-center gap-2 transition-all active:scale-95"
+                      className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-bold text-sm tracking-wide shadow-md inline-flex items-center justify-center gap-2 transition-all active:scale-95"
                     >
                       <Check className="w-4 h-4" />
                       Sign Up &amp; Continue

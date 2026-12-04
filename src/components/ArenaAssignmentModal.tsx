@@ -70,7 +70,7 @@ export const ArenaAssignmentModal: React.FC<ArenaAssignmentModalProps> = ({
               {match.courtName}
             </h2>
 
-            <p className="text-xs sm:text-sm text-stone-600 dark:text-neutral-300">
+            <p className="text-sm text-stone-600 dark:text-neutral-300">
               {currentPlayer.name}, your doubles court is ready.
             </p>
           </div>
@@ -85,11 +85,11 @@ export const ArenaAssignmentModal: React.FC<ArenaAssignmentModalProps> = ({
           {/* Matchup Preview */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-stone-50 dark:bg-[#0c0e14] border border-stone-200 dark:border-neutral-800">
             <div className="space-y-2">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-amber-700 dark:text-amber-400 font-bold block">
+              <span className="text-xs font-mono uppercase tracking-wider text-amber-700 dark:text-amber-400 font-bold block">
                 Your Pair
               </span>
               {yourTeam.map((p) => (
-                <div key={p.id} className="flex items-center gap-2 text-xs font-semibold text-stone-900 dark:text-neutral-100">
+                <div key={p.id} className="flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-neutral-100">
                   <TributeAvatar
                     name={p.name}
                     avatarUrl={resolvePlayerAvatar(p.id, p.name, allTributes, p.avatarUrl)}
@@ -104,11 +104,11 @@ export const ArenaAssignmentModal: React.FC<ArenaAssignmentModalProps> = ({
             </div>
 
             <div className="space-y-2 pt-2 border-t border-stone-200 dark:border-neutral-800 sm:pt-0 sm:border-t-0 sm:text-right">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-neutral-400 font-bold block">
+              <span className="text-xs font-mono uppercase tracking-wider text-stone-500 dark:text-neutral-400 font-bold block">
                 Opponents
               </span>
               {opposingTeam.map((p) => (
-                <div key={p.id} className="flex items-center sm:flex-row-reverse gap-2 text-xs font-semibold text-stone-900 dark:text-neutral-100">
+                <div key={p.id} className="flex items-center sm:flex-row-reverse gap-2 text-sm font-semibold text-stone-900 dark:text-neutral-100">
                   <TributeAvatar
                     name={p.name}
                     avatarUrl={resolvePlayerAvatar(p.id, p.name, allTributes, p.avatarUrl)}
@@ -125,7 +125,7 @@ export const ArenaAssignmentModal: React.FC<ArenaAssignmentModalProps> = ({
             <button
               type="button"
               onClick={() => announceArenaAssignmentAlert(match.courtName)}
-              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-stone-100 dark:bg-neutral-800 hover:bg-stone-200 dark:hover:bg-neutral-700 border border-stone-300 dark:border-neutral-700 text-stone-800 dark:text-amber-200 text-xs font-mono font-bold inline-flex items-center justify-center gap-2 transition-colors"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-stone-100 dark:bg-neutral-800 hover:bg-stone-200 dark:hover:bg-neutral-700 border border-stone-300 dark:border-neutral-700 text-stone-800 dark:text-amber-200 text-sm sm:text-xs font-sans font-bold inline-flex items-center justify-center gap-2 transition-colors"
             >
               <Volume2 className="w-4 h-4" />
               Play Arena Announcer
@@ -137,7 +137,7 @@ export const ArenaAssignmentModal: React.FC<ArenaAssignmentModalProps> = ({
                 if (onGoToArena) onGoToArena();
                 onClose();
               }}
-              className="flex-1 min-h-[44px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-cinzel font-black text-xs uppercase tracking-wider shadow-md transition-all active:scale-95"
+              className="flex-1 min-h-[44px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-sans font-bold text-sm uppercase tracking-wide shadow-md transition-all active:scale-95"
             >
               Entering {match.courtName}
             </button>

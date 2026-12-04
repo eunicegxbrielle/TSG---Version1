@@ -7,6 +7,7 @@ import {
   SKILL_CATEGORIES,
   TECHNICAL_SKILLS,
 } from '../../types';
+import { compareTributeStats } from '../../utils/storage';
 import { TributeAvatar } from '../TributeAvatar';
 
 interface VictorsV2Props {
@@ -15,6 +16,11 @@ interface VictorsV2Props {
   activeMonth: string;
 }
 
+const formatPointDiff = (diff: number = 0): string => {
+  if (diff > 0) return `+${diff}`;
+  return `${diff}`;
+};
+
 export const VictorsV2: React.FC<VictorsV2Props> = ({
   tributes,
   onViewProfile,
@@ -22,6 +28,7 @@ export const VictorsV2: React.FC<VictorsV2Props> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'victors' | 'gifts' | 'monthly'>('victors');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [monthlyCategory, setMonthlyCategory] = useState<string>('All');
   const [selectedGiftType, setSelectedGiftType] = useState<string>('Clear');
   const [monthlyGiftFilter, setMonthlyGiftFilter] = useState<string>('All');
 
@@ -41,22 +48,22 @@ export const VictorsV2: React.FC<VictorsV2Props> = ({
 
   const sortedVictors = tributes
     .filter((t) => selectedCategory === 'All' || t.category === selectedCategory)
-    .sort((a, b) =>
-      b.stats.winRate !== a.stats.winRate
-        ? b.stats.winRate - a.stats.winRate
-        : b.stats.totalWins - a.stats.totalWins
-    );
+    .sort((a, b) => compareTributeStats(a.stats, b.stats) || a.name.localeCompare(b.name));
 
   const qualifyingMonthly = tributes
-    .filter((t) => t.sessionsJoined.length >= 3)
-    .sort((a, b) =>
-      b.stats.winRate !== a.stats.winRate
-        ? b.stats.winRate - a.stats.winRate
-        : b.stats.totalWins - a.stats.totalWins
-    );
+    .filter(
+      (t) =>
+        t.sessionsJoined.length >= 3 &&
+        (monthlyCategory === 'All' || t.category === monthlyCategory)
+    )
+    .sort((a, b) => compareTributeStats(a.stats, b.stats) || a.name.localeCompare(b.name));
 
   const inContentionMonthly = tributes
-    .filter((t) => t.sessionsJoined.length < 3)
+    .filter(
+      (t) =>
+        t.sessionsJoined.length < 3 &&
+        (monthlyCategory === 'All' || t.category === monthlyCategory)
+    )
     .sort((a, b) => b.sessionsJoined.length - a.sessionsJoined.length);
 
   const giftLeaders = [...tributes]
@@ -105,11 +112,11 @@ export const VictorsV2: React.FC<VictorsV2Props> = ({
           </h1>
         </div>
 
-        <div className="grid grid-cols-3 sm:inline-flex w-full sm:w-auto p-1 bg-white dark:bg-[#11131a] border border-stone-200 dark:border-white/[0.07] rounded-xl text-xs shadow-xs dark:shadow-none">
+        <div className="grid grid-cols-3 sm:inline-flex w-full sm:w-auto p-1 bg-white dark:bg-[#11131a] border border-stone-200 dark:border-white/[0.07] rounded-xl text-sm sm:text-xs shadow-xs dark:shadow-none">
           <button
             type="button"
             onClick={() => setActiveTab('victors')}
-            className={`min-h-[42px] px-2.5 sm:px-3.5 py-1.5 rounded-lg font-medium whitespace-nowrap transition-colors ${
+            className={`min-h-[44px] px-2 sm:px-3.5 py-1.5 rounded-lg font-medium whitespace-nowrap transition-colors ${
               activeTab === 'victors'
                 ? 'bg-amber-400 text-black font-semibold'
                 : 'text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white'
@@ -120,7 +127,7 @@ export const VictorsV2: React.FC<VictorsV2Props> = ({
           <button
             type="button"
             onClick={() => setActiveTab('gifts')}
-            className={`min-h-[42px] px-2.5 sm:px-3.5 py-1.5 rounded-lg font-medium whitespace-nowrap transition-colors ${
+            className={`min-h-[44px] px-2 sm:px-3.5 py-1.5 rounded-lg font-medium whitespace-nowrap transition-colors ${
               activeTab === 'gifts'
                 ? 'bg-amber-400 text-black font-semibold'
                 : 'text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white'
@@ -131,7 +138,7 @@ export const VictorsV2: React.FC<VictorsV2Props> = ({
           <button
             type="button"
             onClick={() => setActiveTab('monthly')}
-            className={`min-h-[42px] px-2.5 sm:px-3.5 py-1.5 rounded-lg font-medium whitespace-nowrap transition-colors ${
+            className={`min-h-[44px] px-2 sm:px-3.5 py-1.5 rounded-lg font-medium whitespace-nowrap transition-colors ${
               activeTab === 'monthly'
                 ? 'bg-amber-400 text-black font-semibold'
                 : 'text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white'
@@ -151,7 +158,7 @@ export const VictorsV2: React.FC<VictorsV2Props> = ({
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs whitespace-nowrap shrink-0 border transition-colors ${
+                className={`min-h-[42px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm whitespace-nowrap shrink-0 border transition-colors ${
                   selectedCategory === cat
                     ? 'bg-amber-100 dark:bg-amber-500/15 border-amber-500 dark:border-amber-400 text-amber-900 dark:text-amber-200 font-semibold'
                     : 'bg-white dark:bg-[#11131a] border-stone-200 dark:border-white/[0.07] text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200'
@@ -184,7 +191,7 @@ export const VictorsV2: React.FC<VictorsV2Props> = ({
                   </span>
                   <TributeAvatar name={tribute.name} avatarUrl={tribute.avatarUrl} size="sm" />
                   <div className="min-w-0">
-                    <div className="text-sm font-medium text-stone-900 dark:text-neutral-100 truncate">
+                    <div className="text-sm sm:text-base font-medium text-stone-900 dark:text-neutral-100 truncate">
                       {tribute.name}
                     </div>
                     <div className="text-xs text-stone-600 dark:text-neutral-400 truncate">
@@ -195,11 +202,22 @@ export const VictorsV2: React.FC<VictorsV2Props> = ({
 
                 <div className="flex items-center gap-3 shrink-0 text-right">
                   <div>
-                    <div className="text-sm font-cinzel font-bold text-amber-700 dark:text-amber-300 tabular-nums">
+                    <div className="text-sm sm:text-base font-cinzel font-bold text-amber-700 dark:text-amber-300 tabular-nums">
                       {tribute.stats.winRate}%
                     </div>
-                    <div className="text-[11px] font-mono tabular-nums text-stone-600 dark:text-neutral-400">
-                      {tribute.stats.totalWins}W · {tribute.stats.totalLoses}L
+                    <div className="text-xs font-mono tabular-nums text-stone-600 dark:text-neutral-400">
+                      {tribute.stats.totalWins}W · {tribute.stats.totalLoses}L ·{' '}
+                      <span
+                        className={
+                          (tribute.stats.pointDiff ?? 0) > 0
+                            ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                            : (tribute.stats.pointDiff ?? 0) < 0
+                            ? 'text-red-600 dark:text-red-400 font-semibold'
+                            : ''
+                        }
+                      >
+                        {formatPointDiff(tribute.stats.pointDiff)} Pt
+                      </span>
                     </div>
                   </div>
                   <ChevronRight className="w-4 h-4 text-stone-400 dark:text-neutral-600" />
@@ -214,13 +232,13 @@ export const VictorsV2: React.FC<VictorsV2Props> = ({
       {activeTab === 'gifts' && (
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <span className="text-xs text-stone-600 dark:text-neutral-400">
+            <span className="text-sm text-stone-600 dark:text-neutral-400">
               Select a Technical Skill or Character discipline:
             </span>
             <select
               value={selectedGiftType}
               onChange={(e) => setSelectedGiftType(e.target.value)}
-              className="w-full sm:w-64 min-h-[44px] px-3.5 py-2 bg-white dark:bg-[#11131a] border border-stone-300 dark:border-white/[0.1] rounded-xl text-xs text-stone-900 dark:text-amber-200 font-medium focus:outline-none focus:border-amber-500 dark:focus:border-amber-400"
+              className="w-full sm:w-64 min-h-[44px] px-3.5 py-2 bg-white dark:bg-[#11131a] border border-stone-300 dark:border-white/[0.1] rounded-xl text-base sm:text-sm text-stone-900 dark:text-amber-200 font-medium focus:outline-none focus:border-amber-500 dark:focus:border-amber-400"
             >
               <optgroup label="Technical Skills">
                 {TECHNICAL_SKILLS.map((s) => (
@@ -241,7 +259,7 @@ export const VictorsV2: React.FC<VictorsV2Props> = ({
 
           <div className="rounded-2xl bg-white dark:bg-[#11131a] border border-stone-200 dark:border-white/[0.07] divide-y divide-stone-200 dark:divide-white/[0.06] overflow-hidden shadow-xs dark:shadow-none">
             {giftLeaders.length === 0 ? (
-              <div className="p-8 text-center text-xs text-stone-500 dark:text-neutral-500">
+              <div className="p-8 text-center text-sm text-stone-500 dark:text-neutral-500">
                 No tributes have received {selectedGiftType} yet.
               </div>
             ) : (
@@ -271,7 +289,7 @@ export const VictorsV2: React.FC<VictorsV2Props> = ({
                     <span className="text-base font-cinzel font-bold text-amber-700 dark:text-amber-300 tabular-nums">
                       {giftCount}
                     </span>
-                    <span className="text-[11px] text-stone-500 dark:text-neutral-500 font-mono">gifts</span>
+                    <span className="text-xs text-stone-500 dark:text-neutral-500 font-mono">gifts</span>
                     <ChevronRight className="w-4 h-4 text-stone-400 dark:text-neutral-600" />
                   </div>
                 </button>
@@ -288,16 +306,34 @@ export const VictorsV2: React.FC<VictorsV2Props> = ({
             <h2 className="font-cinzel text-base sm:text-lg font-bold text-amber-900 dark:text-amber-200">
               The Shuttle Games Monthly Honors: {formatMonthYear(activeMonth)}
             </h2>
-            <p className="text-xs text-stone-700 dark:text-neutral-400">
-              Qualification requires joining at least 3 sessions this month.
+            <p className="text-sm text-stone-700 dark:text-neutral-400">
+              Qualification requires joining at least 3 sessions this month. Ranked by Win Rate, Point Difference, and Total Wins.
             </p>
+          </div>
+
+          {/* Category Filter (Monthly Hall of Victors) */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            {['All', ...SKILL_CATEGORIES].map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setMonthlyCategory(cat)}
+                className={`min-h-[42px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm whitespace-nowrap shrink-0 border transition-colors ${
+                  monthlyCategory === cat
+                    ? 'bg-amber-100 dark:bg-amber-500/15 border-amber-500 dark:border-amber-400 text-amber-900 dark:text-amber-200 font-semibold'
+                    : 'bg-white dark:bg-[#11131a] border-stone-200 dark:border-white/[0.07] text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
           </div>
 
           {/* Monthly Victors Standings */}
           <div className="space-y-2.5">
             <div className="flex items-baseline justify-between">
               <h3 className="font-cinzel text-base font-bold text-stone-900 dark:text-amber-100">
-                Monthly Victors
+                Monthly Victors {monthlyCategory !== 'All' ? `· ${monthlyCategory}` : ''}
               </h3>
               <span className="text-xs text-stone-600 dark:text-neutral-400 font-mono tabular-nums">
                 {qualifyingMonthly.length} Qualified
@@ -305,39 +341,56 @@ export const VictorsV2: React.FC<VictorsV2Props> = ({
             </div>
 
             <div className="rounded-2xl bg-white dark:bg-[#11131a] border border-stone-200 dark:border-white/[0.07] divide-y divide-stone-200 dark:divide-white/[0.06] overflow-hidden shadow-xs dark:shadow-none">
-              {qualifyingMonthly.map((tribute, idx) => (
-                <button
-                  key={tribute.id}
-                  type="button"
-                  onClick={() => onViewProfile(tribute)}
-                  className="w-full min-h-[64px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-stone-50 dark:hover:bg-white/[0.03] transition-colors"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-6 text-xs font-cinzel font-bold text-amber-700 dark:text-amber-400 tabular-nums shrink-0">
-                      #{idx + 1}
-                    </span>
-                    <TributeAvatar name={tribute.name} avatarUrl={tribute.avatarUrl} size="sm" />
-                    <div className="min-w-0">
-                      <div className="text-sm font-medium text-stone-900 dark:text-neutral-100 truncate">
-                        {tribute.name}
-                      </div>
-                      <div className="text-xs text-stone-600 dark:text-neutral-400 truncate">
-                        {CATEGORY_TO_DISTRICT[tribute.category] || tribute.district} ·{' '}
-                        {tribute.sessionsJoined.length} sessions
+              {qualifyingMonthly.length === 0 ? (
+                <div className="p-6 text-center text-sm text-stone-500 dark:text-neutral-500">
+                  No qualified tributes in {monthlyCategory === 'All' ? 'any category' : monthlyCategory} yet this month.
+                </div>
+              ) : (
+                qualifyingMonthly.map((tribute, idx) => (
+                  <button
+                    key={tribute.id}
+                    type="button"
+                    onClick={() => onViewProfile(tribute)}
+                    className="w-full min-h-[64px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-stone-50 dark:hover:bg-white/[0.03] transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-6 text-xs font-cinzel font-bold text-amber-700 dark:text-amber-400 tabular-nums shrink-0">
+                        #{idx + 1}
+                      </span>
+                      <TributeAvatar name={tribute.name} avatarUrl={tribute.avatarUrl} size="sm" />
+                      <div className="min-w-0">
+                        <div className="text-sm sm:text-base font-medium text-stone-900 dark:text-neutral-100 truncate">
+                          {tribute.name}
+                        </div>
+                        <div className="text-xs text-stone-600 dark:text-neutral-400 truncate">
+                          {tribute.category} · {CATEGORY_TO_DISTRICT[tribute.category] || tribute.district} ·{' '}
+                          {tribute.sessionsJoined.length} sessions
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="text-right shrink-0">
-                    <div className="text-sm font-cinzel font-bold text-amber-700 dark:text-amber-300 tabular-nums">
-                      {tribute.stats.winRate}%
+                    <div className="text-right shrink-0">
+                      <div className="text-sm sm:text-base font-cinzel font-bold text-amber-700 dark:text-amber-300 tabular-nums">
+                        {tribute.stats.winRate}%
+                      </div>
+                      <div className="text-xs font-mono tabular-nums text-stone-600 dark:text-neutral-400">
+                        {tribute.stats.totalWins}W · {tribute.stats.totalLoses}L ·{' '}
+                        <span
+                          className={
+                            (tribute.stats.pointDiff ?? 0) > 0
+                              ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                              : (tribute.stats.pointDiff ?? 0) < 0
+                              ? 'text-red-600 dark:text-red-400 font-semibold'
+                              : ''
+                          }
+                        >
+                          {formatPointDiff(tribute.stats.pointDiff)} Pt
+                        </span>
+                      </div>
                     </div>
-                    <div className="text-[11px] font-mono tabular-nums text-stone-600 dark:text-neutral-400">
-                      {tribute.stats.totalWins}W · {tribute.stats.totalLoses}L
-                    </div>
-                  </div>
-                </button>
-              ))}
+                  </button>
+                ))
+              )}
             </div>
           </div>
 
@@ -350,7 +403,7 @@ export const VictorsV2: React.FC<VictorsV2Props> = ({
               <select
                 value={monthlyGiftFilter}
                 onChange={(e) => setMonthlyGiftFilter(e.target.value)}
-                className="w-full sm:w-64 min-h-[44px] px-3 py-2 bg-white dark:bg-[#11131a] border border-stone-300 dark:border-white/[0.1] rounded-xl text-xs text-stone-900 dark:text-amber-200 font-medium focus:outline-none focus:border-amber-500 dark:focus:border-amber-400"
+                className="w-full sm:w-64 min-h-[44px] px-3 py-2 bg-white dark:bg-[#11131a] border border-stone-300 dark:border-white/[0.1] rounded-xl text-base sm:text-sm text-stone-900 dark:text-amber-200 font-medium focus:outline-none focus:border-amber-500 dark:focus:border-amber-400"
               >
                 <option value="All">All Sponsor's Gifts</option>
                 <option value="Technical">Technical Skills</option>
@@ -374,7 +427,7 @@ export const VictorsV2: React.FC<VictorsV2Props> = ({
 
             <div className="rounded-2xl bg-white dark:bg-[#11131a] border border-stone-200 dark:border-white/[0.07] divide-y divide-stone-200 dark:divide-white/[0.06] overflow-hidden shadow-xs dark:shadow-none">
               {monthlyGiftLeaders.length === 0 ? (
-                <div className="p-6 text-center text-xs text-stone-500 dark:text-neutral-500">
+                <div className="p-6 text-center text-sm text-stone-500 dark:text-neutral-500">
                   No qualified tributes have received this gift yet this month.
                 </div>
               ) : (
@@ -391,7 +444,7 @@ export const VictorsV2: React.FC<VictorsV2Props> = ({
                       </span>
                       <TributeAvatar name={tribute.name} avatarUrl={tribute.avatarUrl} size="sm" />
                       <div className="min-w-0">
-                        <div className="text-sm font-medium text-stone-900 dark:text-neutral-100 truncate">
+                        <div className="text-sm sm:text-base font-medium text-stone-900 dark:text-neutral-100 truncate">
                           {tribute.name}
                         </div>
                         <div className="text-xs text-stone-600 dark:text-neutral-400 truncate">
@@ -404,7 +457,7 @@ export const VictorsV2: React.FC<VictorsV2Props> = ({
                       <div className="text-base font-cinzel font-bold text-amber-700 dark:text-amber-300 tabular-nums">
                         {focusCount}
                       </div>
-                      <div className="text-[10px] font-mono text-stone-500 dark:text-neutral-500">gifts</div>
+                      <div className="text-xs font-mono text-stone-500 dark:text-neutral-500">gifts</div>
                     </div>
                   </button>
                 ))
@@ -429,10 +482,10 @@ export const VictorsV2: React.FC<VictorsV2Props> = ({
                     <div className="flex items-center gap-3 min-w-0">
                       <TributeAvatar name={tribute.name} avatarUrl={tribute.avatarUrl} size="xs" />
                       <div className="min-w-0">
-                        <div className="text-xs sm:text-sm font-medium text-stone-800 dark:text-neutral-200 truncate">
+                        <div className="text-sm font-medium text-stone-800 dark:text-neutral-200 truncate">
                           {tribute.name}
                         </div>
-                        <div className="text-[11px] text-stone-500 dark:text-neutral-500 truncate">
+                        <div className="text-xs text-stone-500 dark:text-neutral-500 truncate">
                           {CATEGORY_TO_DISTRICT[tribute.category] || tribute.district}
                         </div>
                       </div>

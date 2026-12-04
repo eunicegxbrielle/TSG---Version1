@@ -11,6 +11,8 @@ import {
   ArrowDownWideNarrow,
   Camera,
   X,
+  Globe,
+  Lock,
 } from 'lucide-react';
 import {
   CourtMatch,
@@ -25,6 +27,7 @@ import {
   getPlayerCurrentReapingGifts,
   getPlayerMonthlyStats,
   getPlayerMonthlyGifts,
+  updatePlayerProfile,
 } from '../utils/storage';
 import { TributeAvatar, resolvePlayerAvatar } from './TributeAvatar';
 
@@ -36,6 +39,7 @@ interface MyGamesOverviewProps {
   activeMonth: string;
   onOpenPlayerModal: () => void;
   onViewProfile: (player: Player) => void;
+  onProfileUpdated?: () => void;
 }
 
 interface ReceivedGiftItem {
@@ -100,22 +104,22 @@ const CompactStatsCard: React.FC<CompactStatsCardProps> = ({
       <div className="flex items-start justify-between gap-2">
         <div>
           <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider ${accentBadge}`}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider ${accentBadge}`}
           >
             {title}
           </span>
-          <p className="text-[11px] sm:text-xs text-stone-600 dark:text-neutral-400 font-mono mt-1.5">{subtitle}</p>
+          <p className="text-xs sm:text-sm text-stone-600 dark:text-neutral-400 font-mono mt-1.5">{subtitle}</p>
         </div>
 
         {onOpenScreenshot && (
           <button
             type="button"
             onClick={onOpenScreenshot}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-100 dark:bg-amber-500/15 hover:bg-amber-200 dark:hover:bg-amber-500/25 border border-amber-400 dark:border-amber-500/40 text-amber-900 dark:text-amber-300 text-[11px] font-mono font-semibold transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-100 dark:bg-amber-500/15 hover:bg-amber-200 dark:hover:bg-amber-500/25 border border-amber-400 dark:border-amber-500/40 text-amber-900 dark:text-amber-300 text-xs font-mono font-semibold transition-colors shrink-0 min-h-[40px]"
             title="Open clean card for mobile screenshot"
           >
             <Camera className="w-3.5 h-3.5" />
-            <span className="hidden xs:inline sm:inline">Screenshot</span>
+            <span>Screenshot</span>
           </button>
         )}
       </div>
@@ -123,7 +127,7 @@ const CompactStatsCard: React.FC<CompactStatsCardProps> = ({
       {/* Ultra-compact 4-stat KPI Strip (fits cleanly on 1 mobile row) */}
       <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
         <div className="p-2 sm:p-3.5 rounded-xl bg-stone-50 dark:bg-[#0b0d14] border border-stone-200 dark:border-neutral-800/90 text-center">
-          <span className="text-[10px] font-mono text-stone-600 dark:text-neutral-400 uppercase block leading-tight">
+          <span className="text-xs font-mono text-stone-600 dark:text-neutral-400 uppercase block leading-tight">
             Games
           </span>
           <span className="font-cinzel text-lg sm:text-2xl font-black text-stone-900 dark:text-amber-100 tabular-nums block mt-0.5">
@@ -132,7 +136,7 @@ const CompactStatsCard: React.FC<CompactStatsCardProps> = ({
         </div>
 
         <div className="p-2 sm:p-3.5 rounded-xl bg-emerald-50/60 dark:bg-[#0b0d14] border border-emerald-200 dark:border-emerald-950/60 text-center">
-          <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400 uppercase block leading-tight">
+          <span className="text-xs font-mono text-emerald-700 dark:text-emerald-400 uppercase block leading-tight">
             Wins
           </span>
           <span className="font-cinzel text-lg sm:text-2xl font-black text-emerald-700 dark:text-emerald-400 tabular-nums block mt-0.5">
@@ -141,7 +145,7 @@ const CompactStatsCard: React.FC<CompactStatsCardProps> = ({
         </div>
 
         <div className="p-2 sm:p-3.5 rounded-xl bg-stone-50 dark:bg-[#0b0d14] border border-stone-200 dark:border-red-950/50 text-center">
-          <span className="text-[10px] font-mono text-stone-600 dark:text-neutral-400 uppercase block leading-tight">
+          <span className="text-xs font-mono text-stone-600 dark:text-neutral-400 uppercase block leading-tight">
             Loses
           </span>
           <span className="font-cinzel text-lg sm:text-2xl font-black text-stone-700 dark:text-neutral-300 tabular-nums block mt-0.5">
@@ -150,7 +154,7 @@ const CompactStatsCard: React.FC<CompactStatsCardProps> = ({
         </div>
 
         <div className="p-2 sm:p-3.5 rounded-xl bg-amber-50/70 dark:bg-[#0b0d14] border border-amber-300 dark:border-amber-900/60 text-center">
-          <span className="text-[10px] font-mono text-amber-800 dark:text-amber-400 uppercase block leading-tight">
+          <span className="text-xs font-mono text-amber-800 dark:text-amber-400 uppercase block leading-tight">
             Win %
           </span>
           <span className="font-cinzel text-lg sm:text-2xl font-black text-amber-700 dark:text-amber-400 tabular-nums block mt-0.5">
@@ -169,7 +173,7 @@ const CompactStatsCard: React.FC<CompactStatsCardProps> = ({
 
       {/* Sponsor's Gifts Received (Top first, 0-count omitted) */}
       <div className="pt-2 border-t border-stone-200 dark:border-neutral-800/80 space-y-2">
-        <div className="flex items-center justify-between text-[11px]">
+        <div className="flex items-center justify-between text-xs sm:text-sm">
           <span className="font-cinzel font-bold text-stone-900 dark:text-amber-200 flex items-center gap-1.5">
             <Gift className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
             Sponsor's Gifts Received
@@ -180,7 +184,7 @@ const CompactStatsCard: React.FC<CompactStatsCardProps> = ({
         </div>
 
         {gifts.length === 0 ? (
-          <p className="text-[11px] text-stone-500 dark:text-neutral-500 italic">
+          <p className="text-xs sm:text-sm text-stone-500 dark:text-neutral-500 italic">
             No Sponsor's Gifts received in this scope yet.
           </p>
         ) : (
@@ -188,7 +192,7 @@ const CompactStatsCard: React.FC<CompactStatsCardProps> = ({
             {gifts.map((gift, idx) => (
               <span
                 key={gift.name}
-                className={`px-2.5 py-1 rounded-lg border text-[11px] inline-flex items-center gap-1.5 ${
+                className={`px-2.5 py-1 rounded-lg border text-xs inline-flex items-center gap-1.5 ${
                   idx === 0
                     ? 'bg-amber-100 dark:bg-amber-500/20 border-amber-400 dark:border-amber-400/80 text-amber-900 dark:text-amber-200 font-bold'
                     : 'bg-stone-100 dark:bg-[#0b0d14] border-stone-200 dark:border-neutral-800 text-stone-700 dark:text-neutral-300'
@@ -215,6 +219,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
   activeMonth,
   onOpenPlayerModal,
   onViewProfile,
+  onProfileUpdated,
 }) => {
   const [vaultScope, setVaultScope] = useState<'current' | 'monthly'>('current');
   const [filterType, setFilterType] = useState<'all' | 'technical' | 'character'>('all');
@@ -230,7 +235,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
         </p>
         <button
           onClick={onOpenPlayerModal}
-          className="px-4 py-2 bg-amber-500 text-black font-cinzel font-bold text-xs rounded-lg"
+          className="min-h-[44px] px-5 py-2.5 bg-amber-500 text-black font-sans font-bold text-sm rounded-xl"
         >
           Select Tribute
         </button>
@@ -308,7 +313,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <Flame className="w-3.5 h-3.5 text-amber-600 dark:text-amber-500" />
-              <span className="text-[11px] font-mono uppercase tracking-widest text-amber-700 dark:text-amber-400">
+              <span className="text-xs font-mono uppercase tracking-widest text-amber-700 dark:text-amber-400">
                 My Games & Sponsor's Gift Vault
               </span>
             </div>
@@ -321,7 +326,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
                 {currentPlayer.name}
               </h2>
             </button>
-            <div className="text-xs text-stone-600 dark:text-neutral-400 flex items-center gap-2">
+            <div className="text-xs sm:text-sm text-stone-600 dark:text-neutral-400 flex flex-wrap items-center gap-2">
               <span className="text-amber-700 dark:text-amber-400/90 font-medium">{currentPlayer.category}</span>
               <span aria-hidden="true">·</span>
               <span>{currentPlayer.district}</span>
@@ -337,11 +342,49 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={currentPlayer.isProfilePublic !== false}
+            aria-label={
+              currentPlayer.isProfilePublic !== false
+                ? 'Switch profile to Private'
+                : 'Switch profile to Public'
+            }
+            onClick={() => {
+              updatePlayerProfile(currentPlayer.id, {
+                isProfilePublic: currentPlayer.isProfilePublic === false,
+              });
+              onProfileUpdated?.();
+            }}
+            className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-sm sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+              currentPlayer.isProfilePublic !== false
+                ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-400 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/25'
+                : 'bg-stone-100 dark:bg-neutral-900 border-stone-300 dark:border-neutral-700 text-stone-700 dark:text-neutral-300 hover:bg-stone-200 dark:hover:bg-neutral-800'
+            }`}
+            title={
+              currentPlayer.isProfilePublic !== false
+                ? 'Public profile: others can view stats & previous session ranks'
+                : 'Private profile: others only see Win Rate, Games, Wins & Loses'
+            }
+          >
+            {currentPlayer.isProfilePublic !== false ? (
+              <>
+                <Globe className="w-4 h-4" />
+                <span>Public</span>
+              </>
+            ) : (
+              <>
+                <Lock className="w-4 h-4" />
+                <span>Private</span>
+              </>
+            )}
+          </button>
           <button
             type="button"
             onClick={() => setScreenshotScope('both')}
-            className="flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-black font-cinzel font-bold text-xs shadow-lg hover:from-amber-300 hover:to-amber-400 active:scale-95 transition-all"
+            className="flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-black font-sans font-bold text-sm sm:text-xs shadow-lg hover:from-amber-300 hover:to-amber-400 active:scale-95 transition-all"
           >
             <Camera className="w-4 h-4" />
             Share / Screenshot Card
@@ -349,7 +392,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
           <button
             type="button"
             onClick={onOpenPlayerModal}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-white dark:bg-neutral-900 border border-stone-300 dark:border-neutral-800 hover:border-amber-500/60 text-xs text-amber-800 dark:text-amber-300 font-medium transition-colors"
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-white dark:bg-neutral-900 border border-stone-300 dark:border-neutral-800 hover:border-amber-500/60 text-sm sm:text-xs text-amber-800 dark:text-amber-300 font-medium transition-colors"
           >
             Switch
           </button>
@@ -393,7 +436,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
             <button
               type="button"
               onClick={() => setHistoryScope('current')}
-              className={`min-h-[38px] px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
+              className={`min-h-[42px] px-3 py-1 rounded-lg text-sm sm:text-xs font-medium transition-colors ${
                 historyScope === 'current'
                   ? 'bg-amber-500 text-black font-bold'
                   : 'text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white'
@@ -404,7 +447,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
             <button
               type="button"
               onClick={() => setHistoryScope('monthly')}
-              className={`min-h-[38px] px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
+              className={`min-h-[42px] px-3 py-1 rounded-lg text-sm sm:text-xs font-medium transition-colors ${
                 historyScope === 'monthly'
                   ? 'bg-amber-500 text-black font-bold'
                   : 'text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white'
@@ -416,7 +459,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
         </div>
 
         {displayedHistoryMatches.length === 0 ? (
-          <div className="py-8 text-center text-xs text-stone-500 dark:text-neutral-500">
+          <div className="py-8 text-center text-sm text-stone-500 dark:text-neutral-500">
             No completed matches recorded in{' '}
             {historyScope === 'current' ? 'the Current Reaping' : monthLabel} yet. Enter The
             Reaping to begin your battle!
@@ -436,12 +479,12 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
                 return (
                   <div
                     key={m.id}
-                    className="p-3 rounded-xl bg-stone-50 dark:bg-[#0b0d14] border border-stone-200 dark:border-neutral-800 flex items-center justify-between gap-3"
+                    className="p-3.5 rounded-xl bg-stone-50 dark:bg-[#0b0d14] border border-stone-200 dark:border-neutral-800 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
+                      <div className="flex items-center gap-2 mb-1.5">
                         <span
-                          className={`font-mono font-bold text-[10px] uppercase px-2 py-0.5 rounded ${
+                          className={`font-mono font-bold text-xs uppercase px-2 py-0.5 rounded ${
                             isWinner
                               ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-400 dark:border-amber-500/30'
                               : 'bg-stone-200 dark:bg-neutral-800 text-stone-600 dark:text-neutral-400'
@@ -449,17 +492,17 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
                         >
                           {isWinner ? 'VICTOR' : 'DEFEATED'}
                         </span>
-                        <span className="text-[11px] font-semibold text-stone-800 dark:text-neutral-200">
+                        <span className="text-xs font-semibold text-stone-800 dark:text-neutral-200">
                           {m.courtName}
                         </span>
-                        <span className="text-[10px] font-mono text-stone-500 dark:text-neutral-500">
+                        <span className="text-xs font-mono text-stone-500 dark:text-neutral-500">
                           {new Date(m.startTime).toLocaleTimeString([], {
                             hour: '2-digit',
                             minute: '2-digit',
                           })}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-amber-800 dark:text-amber-200 font-medium">
+                      <div className="flex flex-wrap items-center gap-1.5 text-sm text-amber-800 dark:text-amber-200 font-medium">
                         {[myTeam.player1, myTeam.player2].filter(Boolean).map((p) => {
                           const pl = p!;
                           const resolved = tributes.find((t) => t.id === pl.id) || pl;
@@ -469,15 +512,15 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
                               key={pl.id}
                               type="button"
                               onClick={() => onViewProfile(resolved)}
-                              className="inline-flex items-center gap-1"
+                              className="inline-flex items-center gap-1.5 min-h-[28px]"
                             >
                               <TributeAvatar name={pl.name} avatarUrl={avatar} size="xs" />
-                              <span className="truncate max-w-[100px]">{pl.name}</span>
+                              <span className="truncate max-w-[115px]">{pl.name}</span>
                             </button>
                           );
                         })}
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-stone-600 dark:text-neutral-400 mt-1">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-stone-600 dark:text-neutral-400 mt-1">
                         <span>vs</span>
                         {[oppTeam.player1, oppTeam.player2].filter(Boolean).map((p) => {
                           const pl = p!;
@@ -488,10 +531,10 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
                               key={pl.id}
                               type="button"
                               onClick={() => onViewProfile(resolved)}
-                              className="inline-flex items-center gap-1"
+                              className="inline-flex items-center gap-1.5 min-h-[28px]"
                             >
                               <TributeAvatar name={pl.name} avatarUrl={avatar} size="xs" />
-                              <span className="truncate max-w-[100px]">{pl.name}</span>
+                              <span className="truncate max-w-[115px]">{pl.name}</span>
                             </button>
                           );
                         })}
@@ -617,7 +660,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
             <div>
               <div className="flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                <span className="text-[10px] font-mono uppercase tracking-widest text-amber-700 dark:text-amber-400 font-bold">
+                <span className="text-xs font-mono uppercase tracking-widest text-amber-700 dark:text-amber-400 font-bold">
                   Sponsor's Gift Collection
                 </span>
               </div>
@@ -626,7 +669,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
                   ? `Current Reaping Gifts (${totalVaultGifts})`
                   : `${monthLabel} Gifts (${totalVaultGifts})`}
               </h3>
-              <p className="text-[11px] text-stone-500 dark:text-neutral-400">
+              <p className="text-xs sm:text-sm text-stone-500 dark:text-neutral-400">
                 Top gift shown first · Zero-count gifts omitted · {totalTechGifts} Technical ·{' '}
                 {totalCharGifts} Character
               </p>
@@ -638,7 +681,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
             <button
               type="button"
               onClick={() => setVaultScope('current')}
-              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+              className={`min-h-[42px] px-3 py-1.5 rounded-lg text-sm sm:text-xs font-medium transition-colors ${
                 vaultScope === 'current'
                   ? 'bg-emerald-500 text-black font-bold'
                   : 'text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white'
@@ -649,7 +692,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
             <button
               type="button"
               onClick={() => setVaultScope('monthly')}
-              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+              className={`min-h-[42px] px-3 py-1.5 rounded-lg text-sm sm:text-xs font-medium transition-colors ${
                 vaultScope === 'monthly'
                   ? 'bg-amber-500 text-black font-bold'
                   : 'text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white'
@@ -666,7 +709,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
             <button
               type="button"
               onClick={() => setFilterType('all')}
-              className={`min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-h-[40px] px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors ${
                 filterType === 'all'
                   ? 'bg-amber-500 text-black font-semibold'
                   : 'text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white'
@@ -677,7 +720,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
             <button
               type="button"
               onClick={() => setFilterType('technical')}
-              className={`min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-h-[40px] px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors ${
                 filterType === 'technical'
                   ? 'bg-amber-500 text-black font-semibold'
                   : 'text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white'
@@ -688,7 +731,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
             <button
               type="button"
               onClick={() => setFilterType('character')}
-              className={`min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-h-[40px] px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors ${
                 filterType === 'character'
                   ? 'bg-amber-500 text-black font-semibold'
                   : 'text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white'
@@ -699,13 +742,13 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
           </div>
 
           <div className="relative w-full sm:max-w-xs">
-            <Search className="w-3.5 h-3.5 text-stone-400 dark:text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-stone-400 dark:text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search received gifts..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full min-h-[42px] pl-9 pr-3.5 py-2 bg-stone-50 dark:bg-[#0b0d14] border border-stone-200 dark:border-neutral-800 rounded-xl text-xs text-stone-900 dark:text-neutral-200 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+              className="w-full min-h-[44px] pl-9 pr-3.5 py-2 bg-stone-50 dark:bg-[#0b0d14] border border-stone-200 dark:border-neutral-800 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-200 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
             />
           </div>
         </div>
@@ -713,12 +756,12 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
         {displayedVaultGifts.length === 0 ? (
           <div className="p-8 text-center rounded-xl bg-stone-50 dark:bg-[#0b0d14] border border-stone-200 dark:border-neutral-800 space-y-2">
             <Gift className="w-8 h-8 text-stone-400 dark:text-neutral-600 mx-auto" />
-            <p className="text-xs font-bold text-stone-700 dark:text-neutral-300 font-cinzel">
+            <p className="text-sm font-bold text-stone-700 dark:text-neutral-300 font-cinzel">
               {vaultGifts.length === 0
                 ? 'No Sponsor\'s Gifts Received in This Scope Yet'
                 : 'No matching gifts found'}
             </p>
-            <p className="text-[11px] text-stone-500 dark:text-neutral-500">
+            <p className="text-xs sm:text-sm text-stone-500 dark:text-neutral-500">
               Complete matches and exchange post-game Sponsor's Gifts to build your collection!
             </p>
           </div>
@@ -739,7 +782,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
                 >
                   <div className="flex items-center justify-between mb-2">
                     <span
-                      className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded ${
+                      className={`text-xs font-mono uppercase px-1.5 py-0.5 rounded ${
                         isTop
                           ? 'bg-amber-500 text-black font-extrabold'
                           : 'bg-stone-200 dark:bg-neutral-800 text-stone-600 dark:text-neutral-400'
@@ -753,16 +796,16 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
                   </div>
 
                   <div>
-                    <h4 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-neutral-100 truncate">
+                    <h4 className="text-sm font-bold text-stone-900 dark:text-neutral-100 truncate">
                       {gift.name}
                     </h4>
                     <div className="flex items-center gap-1 mt-1">
                       {isTech ? (
-                        <Shield className="w-3 h-3 text-amber-600 dark:text-amber-400/80 shrink-0" />
+                        <Shield className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400/80 shrink-0" />
                       ) : (
-                        <Award className="w-3 h-3 text-amber-600 dark:text-amber-400/80 shrink-0" />
+                        <Award className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400/80 shrink-0" />
                       )}
-                      <span className="text-[10px] text-stone-500 dark:text-neutral-400 font-mono truncate">
+                      <span className="text-xs text-stone-500 dark:text-neutral-400 font-mono truncate">
                         {isTech ? 'Technical Skill' : 'Character'}
                       </span>
                     </div>
@@ -779,11 +822,11 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
         <div className="fixed inset-0 z-50 bg-stone-900/90 dark:bg-black/95 flex flex-col items-center justify-start sm:justify-center p-3 sm:p-6 pt-5 pb-10 overflow-y-auto">
           {/* Top Minimal Controls (hidden nicely at top, easy to crop or frame card cleanly below) */}
           <div className="w-full max-w-sm flex items-center justify-between gap-2 mb-3 shrink-0">
-            <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#141620] border border-stone-200 dark:border-neutral-800 rounded-xl text-[11px]">
+            <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#141620] border border-stone-200 dark:border-neutral-800 rounded-xl text-xs">
               <button
                 type="button"
                 onClick={() => setScreenshotScope('both')}
-                className={`min-h-[34px] px-2.5 py-1 rounded-lg font-medium ${
+                className={`min-h-[38px] px-3 py-1 rounded-lg font-medium ${
                   screenshotScope === 'both'
                     ? 'bg-amber-500 text-black font-bold'
                     : 'text-stone-600 dark:text-neutral-400'
@@ -794,7 +837,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
               <button
                 type="button"
                 onClick={() => setScreenshotScope('current')}
-                className={`min-h-[34px] px-2.5 py-1 rounded-lg font-medium ${
+                className={`min-h-[38px] px-3 py-1 rounded-lg font-medium ${
                   screenshotScope === 'current'
                     ? 'bg-emerald-500 text-black font-bold'
                     : 'text-stone-600 dark:text-neutral-400'
@@ -805,7 +848,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
               <button
                 type="button"
                 onClick={() => setScreenshotScope('monthly')}
-                className={`min-h-[34px] px-2.5 py-1 rounded-lg font-medium ${
+                className={`min-h-[38px] px-3 py-1 rounded-lg font-medium ${
                   screenshotScope === 'monthly'
                     ? 'bg-amber-500 text-black font-bold'
                     : 'text-stone-600 dark:text-neutral-400'
@@ -818,7 +861,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
             <button
               type="button"
               onClick={() => setScreenshotScope(null)}
-              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-white dark:bg-neutral-900 border border-stone-300 dark:border-neutral-700 text-stone-700 dark:text-neutral-300 hover:text-stone-900 dark:hover:text-white"
+              className="min-w-[42px] min-h-[42px] flex items-center justify-center rounded-xl bg-white dark:bg-neutral-900 border border-stone-300 dark:border-neutral-700 text-stone-700 dark:text-neutral-300 hover:text-stone-900 dark:hover:text-white"
               aria-label="Close screenshot card"
             >
               <X className="w-4 h-4" />
@@ -836,13 +879,13 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
                 className="border-2 border-amber-500 dark:border-amber-400"
               />
               <div className="min-w-0 flex-1">
-                <span className="text-[10px] font-mono uppercase tracking-widest text-amber-700 dark:text-amber-400 block">
+                <span className="text-xs font-mono uppercase tracking-wider text-amber-700 dark:text-amber-400 block">
                   The Shuttle Games
                 </span>
                 <h3 className="font-cinzel text-xl font-black text-stone-900 dark:text-amber-100 truncate">
                   {currentPlayer.name}
                 </h3>
-                <span className="text-[11px] font-mono text-stone-600 dark:text-neutral-300 block">
+                <span className="text-xs font-mono text-stone-600 dark:text-neutral-300 block">
                   {currentPlayer.category} · {currentPlayer.district}
                 </span>
               </div>
@@ -857,34 +900,34 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
             {(screenshotScope === 'both' || screenshotScope === 'current') && (
               <div className="p-3.5 rounded-2xl bg-stone-50 dark:bg-[#0c0e15] border border-emerald-400 dark:border-emerald-700/50 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                     Current Reaping
                   </span>
-                  <span className="text-[10px] font-mono text-stone-500 dark:text-neutral-400 truncate max-w-[160px]">
+                  <span className="text-xs font-mono text-stone-500 dark:text-neutral-400 truncate max-w-[150px]">
                     {activeSessionName}
                   </span>
                 </div>
                 <div className="grid grid-cols-4 gap-1.5 text-center">
                   <div className="p-2 rounded-lg bg-white dark:bg-[#141724] border border-stone-200 dark:border-transparent">
-                    <span className="text-[9px] font-mono text-stone-500 dark:text-neutral-400 block">GAMES</span>
+                    <span className="text-[11px] font-mono text-stone-500 dark:text-neutral-400 block">GAMES</span>
                     <span className="font-cinzel text-lg font-black text-stone-900 dark:text-white tabular-nums">
                       {currentStats.totalGames}
                     </span>
                   </div>
                   <div className="p-2 rounded-lg bg-white dark:bg-[#141724] border border-stone-200 dark:border-transparent">
-                    <span className="text-[9px] font-mono text-emerald-700 dark:text-emerald-400 block">WINS</span>
+                    <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400 block">WINS</span>
                     <span className="font-cinzel text-lg font-black text-emerald-700 dark:text-emerald-400 tabular-nums">
                       {currentStats.totalWins}
                     </span>
                   </div>
                   <div className="p-2 rounded-lg bg-white dark:bg-[#141724] border border-stone-200 dark:border-transparent">
-                    <span className="text-[9px] font-mono text-stone-500 dark:text-neutral-400 block">LOSES</span>
+                    <span className="text-[11px] font-mono text-stone-500 dark:text-neutral-400 block">LOSES</span>
                     <span className="font-cinzel text-lg font-black text-stone-700 dark:text-neutral-300 tabular-nums">
                       {currentStats.totalLoses}
                     </span>
                   </div>
                   <div className="p-2 rounded-lg bg-white dark:bg-[#141724] border border-stone-200 dark:border-transparent">
-                    <span className="text-[9px] font-mono text-amber-700 dark:text-amber-400 block">WIN %</span>
+                    <span className="text-[11px] font-mono text-amber-700 dark:text-amber-400 block">WIN %</span>
                     <span className="font-cinzel text-lg font-black text-amber-700 dark:text-amber-400 tabular-nums">
                       {currentStats.winRate}%
                     </span>
@@ -895,7 +938,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
                     {currentGifts.slice(0, 6).map((g, i) => (
                       <span
                         key={g.name}
-                        className={`px-2 py-0.5 rounded text-[10px] font-mono ${
+                        className={`px-2 py-0.5 rounded text-xs font-mono ${
                           i === 0
                             ? 'bg-amber-100 dark:bg-amber-500/25 text-amber-900 dark:text-amber-200 border border-amber-400 dark:border-amber-500/50 font-bold'
                             : 'bg-white dark:bg-neutral-900 text-stone-700 dark:text-neutral-300 border border-stone-200 dark:border-neutral-800'
@@ -913,35 +956,35 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
             {(screenshotScope === 'both' || screenshotScope === 'monthly') && (
               <div className="p-3.5 rounded-2xl bg-stone-50 dark:bg-[#0c0e15] border border-amber-300 dark:border-amber-700/50 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
                     Monthly Standing
                   </span>
-                  <span className="text-[10px] font-mono text-stone-500 dark:text-neutral-400 flex items-center gap-1">
+                  <span className="text-xs font-mono text-stone-500 dark:text-neutral-400 flex items-center gap-1">
                     <Calendar className="w-3 h-3 text-amber-600 dark:text-amber-400" />
                     {monthLabel}
                   </span>
                 </div>
                 <div className="grid grid-cols-4 gap-1.5 text-center">
                   <div className="p-2 rounded-lg bg-white dark:bg-[#141724] border border-stone-200 dark:border-transparent">
-                    <span className="text-[9px] font-mono text-stone-500 dark:text-neutral-400 block">GAMES</span>
+                    <span className="text-[11px] font-mono text-stone-500 dark:text-neutral-400 block">GAMES</span>
                     <span className="font-cinzel text-lg font-black text-stone-900 dark:text-white tabular-nums">
                       {monthlyStats.totalGames}
                     </span>
                   </div>
                   <div className="p-2 rounded-lg bg-white dark:bg-[#141724] border border-stone-200 dark:border-transparent">
-                    <span className="text-[9px] font-mono text-emerald-700 dark:text-emerald-400 block">WINS</span>
+                    <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400 block">WINS</span>
                     <span className="font-cinzel text-lg font-black text-emerald-700 dark:text-emerald-400 tabular-nums">
                       {monthlyStats.totalWins}
                     </span>
                   </div>
                   <div className="p-2 rounded-lg bg-white dark:bg-[#141724] border border-stone-200 dark:border-transparent">
-                    <span className="text-[9px] font-mono text-stone-500 dark:text-neutral-400 block">LOSES</span>
+                    <span className="text-[11px] font-mono text-stone-500 dark:text-neutral-400 block">LOSES</span>
                     <span className="font-cinzel text-lg font-black text-stone-700 dark:text-neutral-300 tabular-nums">
                       {monthlyStats.totalLoses}
                     </span>
                   </div>
                   <div className="p-2 rounded-lg bg-white dark:bg-[#141724] border border-stone-200 dark:border-transparent">
-                    <span className="text-[9px] font-mono text-amber-700 dark:text-amber-400 block">WIN %</span>
+                    <span className="text-[11px] font-mono text-amber-700 dark:text-amber-400 block">WIN %</span>
                     <span className="font-cinzel text-lg font-black text-amber-700 dark:text-amber-400 tabular-nums">
                       {monthlyStats.winRate}%
                     </span>
@@ -952,7 +995,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
                     {monthlyGifts.slice(0, 6).map((g, i) => (
                       <span
                         key={g.name}
-                        className={`px-2 py-0.5 rounded text-[10px] font-mono ${
+                        className={`px-2 py-0.5 rounded text-xs font-mono ${
                           i === 0
                             ? 'bg-amber-100 dark:bg-amber-500/25 text-amber-900 dark:text-amber-200 border border-amber-400 dark:border-amber-500/50 font-bold'
                             : 'bg-white dark:bg-neutral-900 text-stone-700 dark:text-neutral-300 border border-stone-200 dark:border-neutral-800'
@@ -966,13 +1009,13 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
               </div>
             )}
 
-            <div className="pt-1 flex items-center justify-between text-[10px] font-mono text-amber-700 dark:text-amber-500/80">
-              <span>THE SHUTTLE GAMES · DOUBLES</span>
-              <span>"May the odds be ever in your favor"</span>
+            <div className="pt-1 flex items-center justify-between text-xs font-mono text-amber-700 dark:text-amber-500/80">
+              <span>THE SHUTTLE GAMES</span>
+              <span className="italic">&ldquo;May the shots be ever on your favor.&rdquo;</span>
             </div>
           </div>
 
-          <p className="text-[11px] font-mono text-stone-200 dark:text-neutral-400 mt-3 text-center">
+          <p className="text-xs font-mono text-stone-200 dark:text-neutral-400 mt-3 text-center">
             Take a screenshot of the gold-framed card above to share on social media!
           </p>
         </div>

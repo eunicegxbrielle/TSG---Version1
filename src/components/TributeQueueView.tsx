@@ -89,7 +89,7 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
           </p>
           <button
             onClick={onOpenPlayerModal}
-            className="w-full py-3.5 px-4 bg-gradient-to-r from-amber-400 to-amber-500 text-black font-cinzel font-bold text-xs uppercase tracking-wider rounded-xl shadow-lg hover:from-amber-300 hover:to-amber-400 transition-all active:scale-95"
+            className="w-full min-h-[48px] py-3.5 px-4 bg-gradient-to-r from-amber-400 to-amber-500 text-black font-sans font-bold text-sm rounded-xl shadow-lg hover:from-amber-300 hover:to-amber-400 transition-all active:scale-95"
           >
             Select / Register Tribute
           </button>
@@ -157,12 +157,12 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
               className="w-12 h-12 sm:w-16 sm:h-16 md:w-20 md:h-20 object-contain rounded-2xl border-2 border-amber-500/80 shadow-2xl shadow-black shrink-0"
             />
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-mono text-amber-400 uppercase tracking-wider sm:tracking-widest mb-1">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs font-mono text-amber-400 uppercase tracking-wider mb-1">
                 <span className="font-bold text-amber-300">The Shuttle Games</span>
                 <span aria-hidden="true">·</span>
-                <span className="truncate max-w-[140px] sm:max-w-none">{activeSessionName}</span>
+                <span className="truncate max-w-[160px] sm:max-w-none">{activeSessionName}</span>
                 <span
-                  className={`px-2 py-0.5 rounded text-[10px] font-bold tracking-wider ${
+                  className={`px-2 py-0.5 rounded text-xs font-bold tracking-normal normal-case ${
                     reapingStatus === 'open'
                       ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                       : reapingStatus === 'full'
@@ -180,7 +180,7 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
               <h1 className="font-cinzel text-2xl sm:text-3xl md:text-4xl font-extrabold text-amber-100 tracking-tight">
                 The Reaping
               </h1>
-              <p className="text-xs text-neutral-300 mt-0.5 max-w-xl">
+              <p className="text-sm text-neutral-300 mt-0.5 max-w-xl">
                 Doubles badminton open play queue. Enter The Reaping to be matched and assigned to The Arena.
               </p>
             </div>
@@ -197,11 +197,11 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
               avatarUrl={currentPlayer.avatarUrl}
               size="sm"
             />
-            <div className="text-xs font-mono min-w-0">
-              <span className="text-amber-300 font-bold text-xs sm:text-sm block truncate">
+            <div className="min-w-0">
+              <span className="text-amber-300 font-bold text-sm block truncate">
                 {currentPlayer.name}
               </span>
-              <span className="text-neutral-400 text-[11px] block truncate">
+              <span className="text-neutral-400 text-xs block truncate">
                 {currentPlayer.category} · {currentPlayer.district}
               </span>
             </div>
@@ -219,7 +219,7 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-black uppercase tracking-wider bg-amber-400 text-black">
+                  <span className="px-2 py-0.5 rounded text-xs font-mono font-bold uppercase tracking-wider bg-amber-400 text-black">
                     ON DECK · PRE-READY
                   </span>
                   <span className="text-xs text-amber-800 dark:text-amber-300 font-mono font-bold">
@@ -231,10 +231,10 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
                 <h3 className="font-cinzel text-xl md:text-2xl font-extrabold text-stone-900 dark:text-white mt-1">
                   Get Ready, Tribute! You Are Next into the Arena.
                 </h3>
-                <p className="text-xs text-stone-700 dark:text-amber-200/90 mt-1">
+                <p className="text-sm text-stone-700 dark:text-amber-200/90 mt-1">
                   Gamemakers have pre-paired you. Please stretch and prepare your racket.
                 </p>
-                <div className="flex flex-wrap items-center gap-3 mt-2 text-xs font-mono">
+                <div className="flex flex-wrap items-center gap-3 mt-2 text-xs sm:text-sm">
                   <span className="text-stone-700 dark:text-neutral-300">
                     Your Teammate:{' '}
                     <strong className="text-amber-800 dark:text-amber-300">
@@ -256,12 +256,12 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
               <button
                 type="button"
                 onClick={() => announcePreReadyAlert(preReadyInfo.targetCourtId)}
-                className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-xs font-cinzel font-bold flex items-center justify-center gap-2 shadow-lg transition-all active:scale-95"
+                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-sm font-sans font-bold flex items-center justify-center gap-2 shadow-lg transition-all active:scale-95"
               >
                 <Volume2 className="w-4 h-4" />
                 Voice & Vibrate Alert
               </button>
-              <span className="px-3 py-1.5 rounded-xl bg-white/80 dark:bg-black/50 border border-amber-500/50 dark:border-amber-500/40 text-amber-800 dark:text-amber-300 text-[11px] font-mono font-bold text-center">
+              <span className="px-3 py-1.5 rounded-xl bg-white/80 dark:bg-black/50 border border-amber-500/50 dark:border-amber-500/40 text-amber-800 dark:text-amber-300 text-xs font-mono font-bold text-center">
                 Stand by Court Gate
               </span>
             </div>
@@ -284,13 +284,13 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
                 <h3 className="font-cinzel text-lg sm:text-xl font-bold text-stone-900 dark:text-white">
                   Tribute, please go to {activeMatch.courtName}.
                 </h3>
-                <p className="text-xs text-stone-700 dark:text-neutral-300">
+                <p className="text-sm text-stone-700 dark:text-neutral-300">
                   Team 1: {activeMatch.team1.player1.name}{' '}
                   {activeMatch.team1.player2 && `& ${activeMatch.team1.player2.name}`} vs Team 2:{' '}
                   {activeMatch.team2.player1.name}{' '}
                   {activeMatch.team2.player2 && `& ${activeMatch.team2.player2.name}`}
                 </p>
-                <p className="font-cinzel text-xs sm:text-sm font-bold italic text-amber-800 dark:text-amber-300 pt-0.5">
+                <p className="text-sm font-medium italic text-amber-800 dark:text-amber-300 pt-0.5">
                   &ldquo;May the shots be ever on your favor.&rdquo;
                 </p>
               </div>
@@ -300,12 +300,12 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
               <button
                 type="button"
                 onClick={() => announceArenaAssignmentAlert(activeMatch.courtName)}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-xs font-cinzel font-bold inline-flex items-center justify-center gap-2 shadow-md transition-all active:scale-95"
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-sm font-sans font-bold inline-flex items-center justify-center gap-2 shadow-md transition-all active:scale-95"
               >
                 <Volume2 className="w-4 h-4" />
                 Arena Announcer
               </button>
-              <span className="text-[11px] text-amber-800 dark:text-amber-400 font-mono text-center md:text-right">
+              <span className="text-xs text-amber-800 dark:text-amber-400 font-mono text-center md:text-right">
                 Enter {activeMatch.courtName} now
               </span>
             </div>
@@ -315,7 +315,7 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
 
       {/* NOTIFICATION 3: Pending Mandatory Sponsor's Gifts */}
       {pendingKudosMatch && !activeMatch && (
-        <div className="p-6 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-500/80 shadow-md dark:shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="p-5 sm:p-6 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-500/80 shadow-md dark:shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-500/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
               <Sparkles className="w-6 h-6 animate-spin" />
@@ -327,7 +327,7 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
               <h3 className="font-cinzel text-lg font-bold text-stone-900 dark:text-amber-100">
                 Bestow Sponsor's Gifts to Re-Enter The Reaping
               </h3>
-              <p className="text-xs text-stone-700 dark:text-neutral-300 mt-0.5">
+              <p className="text-sm text-stone-700 dark:text-neutral-300 mt-0.5">
                 Pick a Required Technical Skill (and optional Character & Sportsmanship) for your matchmates. Submitting automatically places you back in queue!
               </p>
             </div>
@@ -344,7 +344,7 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
             </button>
             <button
               onClick={onOpenKudosModal}
-              className="flex-1 sm:flex-none min-h-[44px] px-5 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-black font-cinzel font-bold text-xs uppercase tracking-wider shadow-lg hover:from-amber-300 hover:to-amber-400 transition-all active:scale-95"
+              className="flex-1 sm:flex-none min-h-[44px] px-5 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-black font-sans font-bold text-sm shadow-lg hover:from-amber-300 hover:to-amber-400 transition-all active:scale-95"
             >
               Bestow Sponsor's Gifts Now
             </button>
@@ -364,11 +364,11 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40">
+                    <span className="px-2 py-0.5 rounded text-xs font-mono font-bold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40">
                       IN THE REAPING QUEUE
                     </span>
                     {isNextInQueue && (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-amber-500 text-black animate-pulse">
+                      <span className="px-2 py-0.5 rounded text-xs font-mono font-bold uppercase tracking-wider bg-amber-500 text-black animate-pulse">
                         Next in line
                       </span>
                     )}
@@ -376,7 +376,7 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
                   <h3 className="font-cinzel text-base sm:text-lg font-bold text-stone-900 dark:text-amber-100 mt-1">
                     Position #{queueIndex + 1} of {queue.length} Waiting Tributes
                   </h3>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-stone-600 dark:text-neutral-400 mt-0.5 font-mono">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs sm:text-sm text-stone-600 dark:text-neutral-400 mt-0.5">
                     <span>
                       Est. Wait:{' '}
                       <strong className="text-amber-800 dark:text-amber-300 font-bold">
@@ -393,9 +393,9 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
 
               <button
                 onClick={handleLeaveQueue}
-                className="w-full md:w-auto min-h-[44px] py-3 px-5 bg-stone-100 dark:bg-neutral-800/80 hover:bg-stone-200 dark:hover:bg-neutral-800 text-stone-700 dark:text-neutral-300 hover:text-stone-900 dark:hover:text-white border border-stone-300 dark:border-neutral-700/60 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2 shrink-0"
+                className="w-full md:w-auto min-h-[44px] py-3 px-5 bg-stone-100 dark:bg-neutral-800/80 hover:bg-stone-200 dark:hover:bg-neutral-800 text-stone-700 dark:text-neutral-300 hover:text-stone-900 dark:hover:text-white border border-stone-300 dark:border-neutral-700/60 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 shrink-0"
               >
-                <LogOut className="w-3.5 h-3.5" />
+                <LogOut className="w-4 h-4" />
                 Withdraw from the Games
               </button>
             </div>
@@ -413,13 +413,13 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
                 <h3 className="font-cinzel text-lg sm:text-xl md:text-2xl font-black text-stone-900 dark:text-amber-100 mt-1">
                   Ready to Battle for Your District?
                 </h3>
-                <p className="text-xs text-stone-600 dark:text-neutral-300 mt-1 max-w-xl">
+                <p className="text-sm text-stone-600 dark:text-neutral-300 mt-1 max-w-xl">
                   Press Enter the Reaping to join the queue. Gamemakers will pair you and dispatch your match to the next available Arena.
                 </p>
 
                 {/* Inline Skill Category Selector (Horizontal scroller on mobile, wrap on desktop) */}
                 <div className="mt-4 space-y-1.5">
-                  <span className="text-[11px] font-mono text-stone-600 dark:text-neutral-400 block">Playing as:</span>
+                  <span className="text-xs font-medium text-stone-600 dark:text-neutral-400 block">Playing as:</span>
                   <div className="flex sm:flex-wrap items-center gap-2 overflow-x-auto no-scrollbar pb-1">
                     {SKILL_CATEGORIES.map((cat) => {
                       const isSelected = selectedCategory === cat;
@@ -429,7 +429,7 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
                           key={cat}
                           type="button"
                           onClick={() => setSelectedCategory(cat)}
-                          className={`min-h-[40px] px-3 py-1.5 rounded-lg border text-xs font-medium whitespace-nowrap shrink-0 transition-all ${
+                          className={`min-h-[44px] px-3.5 py-2 rounded-lg border text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-all ${
                             isSelected
                               ? 'bg-amber-500 text-black border-amber-400 font-bold shadow-md dark:shadow-amber-950/40'
                               : 'bg-stone-100 dark:bg-[#161824] border-stone-200 dark:border-neutral-800 text-stone-700 dark:text-neutral-300 hover:border-stone-300 dark:hover:border-neutral-700'
@@ -437,7 +437,7 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
                         >
                           <span>{cat}</span>
                           <span
-                            className={`ml-1.5 text-[10px] font-mono ${
+                            className={`ml-1.5 text-xs font-mono ${
                               isSelected ? 'text-black/80' : 'text-amber-700 dark:text-amber-400/80'
                             }`}
                           >
@@ -454,7 +454,7 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
               <button
                 onClick={handleJoinQueue}
                 disabled={isReapingClosed || isArenaFull}
-                className={`w-full lg:w-auto min-h-[48px] py-3.5 px-7 rounded-xl font-cinzel font-black text-sm uppercase tracking-wider transition-all shadow-lg flex items-center justify-center gap-3 shrink-0 ${
+                className={`w-full lg:w-auto min-h-[48px] py-3.5 px-7 rounded-xl font-sans font-bold text-base sm:text-sm transition-all shadow-lg flex items-center justify-center gap-3 shrink-0 ${
                   isReapingClosed || isArenaFull
                     ? 'bg-stone-200 dark:bg-neutral-800 text-stone-500 dark:text-neutral-500 cursor-not-allowed border border-stone-300 dark:border-neutral-700/50'
                     : 'bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-black hover:from-amber-300 hover:to-amber-500 hover:shadow-amber-500/20 active:scale-95 ring-2 ring-amber-400/50'
@@ -528,7 +528,7 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
                       <h3 className="font-cinzel text-lg font-bold text-stone-900 dark:text-amber-200">
                         {court.name}
                       </h3>
-                      <span className="text-[11px] text-stone-500 dark:text-neutral-400 font-mono">
+                      <span className="text-xs text-stone-500 dark:text-neutral-400 font-mono">
                         Badminton Court {court.id} · Doubles
                       </span>
                     </div>
@@ -556,7 +556,7 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
                       <div className="flex flex-col sm:grid sm:grid-cols-11 sm:items-center gap-2.5 sm:gap-2">
                         {/* Team 1 */}
                         <div className="sm:col-span-5 space-y-1.5">
-                          <span className="text-[10px] font-mono uppercase tracking-wider text-amber-700 dark:text-amber-400 font-bold block">
+                          <span className="text-xs font-mono uppercase tracking-wider text-amber-700 dark:text-amber-400 font-bold block">
                             Team 1
                           </span>
                           {[match.team1.player1, match.team1.player2].filter(Boolean).map((p) => {
@@ -568,14 +568,14 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
                                 key={playerObj.id}
                                 type="button"
                                 onClick={() => onViewProfile(resolvedPlayer)}
-                                className="w-full min-h-[44px] p-2 rounded-lg bg-white dark:bg-[#161824] border border-amber-300 dark:border-amber-900/40 hover:border-amber-500/70 transition-colors flex items-center gap-2.5 text-left"
+                                className="w-full min-h-[46px] p-2 rounded-lg bg-white dark:bg-[#161824] border border-amber-300 dark:border-amber-900/40 hover:border-amber-500/70 transition-colors flex items-center gap-2.5 text-left"
                               >
                                 <TributeAvatar name={playerObj.name} avatarUrl={avatar} size="xs" />
                                 <div className="min-w-0">
-                                  <div className="font-semibold text-stone-900 dark:text-neutral-100 text-xs truncate">
+                                  <div className="font-semibold text-stone-900 dark:text-neutral-100 text-sm truncate">
                                     {playerObj.name}
                                   </div>
-                                  <div className="text-[10px] text-amber-700 dark:text-amber-400 font-mono">
+                                  <div className="text-xs text-amber-700 dark:text-amber-400 font-mono">
                                     {playerObj.district}
                                   </div>
                                 </div>
@@ -587,7 +587,7 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
                         {/* VS Center Emblem */}
                         <div className="sm:col-span-1 text-center flex items-center justify-center gap-2 my-0.5 sm:my-0">
                           <span className="flex-1 h-px bg-stone-200 dark:bg-neutral-800 sm:hidden" />
-                          <span className="w-7 h-7 rounded-full bg-amber-500 text-black font-cinzel font-black text-[11px] flex items-center justify-center shadow-md shrink-0">
+                          <span className="w-7 h-7 rounded-full bg-amber-500 text-black font-cinzel font-black text-xs flex items-center justify-center shadow-md shrink-0">
                             VS
                           </span>
                           <span className="flex-1 h-px bg-stone-200 dark:bg-neutral-800 sm:hidden" />
@@ -595,7 +595,7 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
 
                         {/* Team 2 */}
                         <div className="sm:col-span-5 space-y-1.5">
-                          <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-neutral-400 font-bold block sm:text-right">
+                          <span className="text-xs font-mono uppercase tracking-wider text-stone-500 dark:text-neutral-400 font-bold block sm:text-right">
                             Team 2
                           </span>
                           {[match.team2.player1, match.team2.player2].filter(Boolean).map((p) => {
@@ -607,14 +607,14 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
                                 key={playerObj.id}
                                 type="button"
                                 onClick={() => onViewProfile(resolvedPlayer)}
-                                className="w-full min-h-[44px] p-2 rounded-lg bg-white dark:bg-[#161824] border border-stone-200 dark:border-neutral-800 hover:border-amber-500/70 transition-colors flex sm:flex-row-reverse items-center gap-2.5 text-left sm:text-right"
+                                className="w-full min-h-[46px] p-2 rounded-lg bg-white dark:bg-[#161824] border border-stone-200 dark:border-neutral-800 hover:border-amber-500/70 transition-colors flex sm:flex-row-reverse items-center gap-2.5 text-left sm:text-right"
                               >
                                 <TributeAvatar name={playerObj.name} avatarUrl={avatar} size="xs" />
                                 <div className="min-w-0">
-                                  <div className="font-semibold text-stone-900 dark:text-neutral-100 text-xs truncate">
+                                  <div className="font-semibold text-stone-900 dark:text-neutral-100 text-sm truncate">
                                     {playerObj.name}
                                   </div>
-                                  <div className="text-[10px] text-stone-600 dark:text-neutral-400 font-mono">
+                                  <div className="text-xs text-stone-600 dark:text-neutral-400 font-mono">
                                     {playerObj.district}
                                   </div>
                                 </div>
@@ -625,7 +625,7 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
                       </div>
 
                       {/* Match footer */}
-                      <div className="flex items-center justify-between text-[11px] font-mono text-stone-600 dark:text-neutral-400 pt-2 border-t border-stone-200 dark:border-neutral-800">
+                      <div className="flex items-center justify-between text-xs font-mono text-stone-600 dark:text-neutral-400 pt-2 border-t border-stone-200 dark:border-neutral-800">
                         <span>Started: {new Date(match.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                         <span className="text-amber-700 dark:text-amber-300 font-semibold">Doubles Battle</span>
                       </div>
@@ -635,10 +635,10 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
                       <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mx-auto">
                         <CheckCircle className="w-5 h-5" />
                       </div>
-                      <h4 className="font-cinzel text-sm font-bold text-stone-800 dark:text-neutral-200">
+                      <h4 className="font-cinzel text-base font-bold text-stone-800 dark:text-neutral-200">
                         Arena Clear & Available
                       </h4>
-                      <p className="text-xs text-stone-600 dark:text-neutral-400 max-w-sm mx-auto">
+                      <p className="text-sm text-stone-600 dark:text-neutral-400 max-w-sm mx-auto">
                         Gamemakers will dispatch the next pre-ready match or top waiting tributes into this arena.
                       </p>
                     </div>
@@ -719,12 +719,12 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
                             {entry.playerName}
                           </span>
                           {isMe && (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-black uppercase bg-amber-500 text-black shrink-0">
+                            <span className="px-1.5 py-0.5 rounded text-xs font-mono font-bold uppercase bg-amber-500 text-black shrink-0">
                               YOU
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-stone-600 dark:text-neutral-400 truncate">
+                        <div className="text-xs text-stone-600 dark:text-neutral-400 truncate">
                           <span className="text-amber-700 dark:text-amber-300">{entry.playerCategory}</span> ·{' '}
                           <span className="font-mono">{districtLabel}</span>
                         </div>
@@ -733,20 +733,20 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
 
                     <div className="text-right shrink-0 space-y-0.5">
                       {isPreReady ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-amber-400 text-black uppercase">
-                          <Zap className="w-2.5 h-2.5 fill-current" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-amber-400 text-black uppercase">
+                          <Zap className="w-3 h-3 fill-current" />
                           ON DECK
                         </span>
                       ) : isTop4 ? (
-                        <span className="inline-block px-2 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-100 dark:bg-amber-500/20 border border-amber-400 dark:border-amber-500/40 text-amber-800 dark:text-amber-300 uppercase">
+                        <span className="inline-block px-2 py-0.5 rounded text-xs font-mono font-bold bg-amber-100 dark:bg-amber-500/20 border border-amber-400 dark:border-amber-500/40 text-amber-800 dark:text-amber-300 uppercase">
                           NEXT
                         </span>
                       ) : (
-                        <span className="inline-block px-2 py-0.5 rounded text-[9px] font-mono text-stone-600 dark:text-neutral-400 bg-stone-200 dark:bg-neutral-800 uppercase">
+                        <span className="inline-block px-2 py-0.5 rounded text-xs font-mono text-stone-600 dark:text-neutral-400 bg-stone-200 dark:bg-neutral-800 uppercase">
                           WAITING
                         </span>
                       )}
-                      <div className="text-[10px] font-mono text-stone-500 dark:text-neutral-400 tabular-nums">
+                      <div className="text-xs font-mono text-stone-500 dark:text-neutral-400 tabular-nums">
                         {isPreReady ? 'Ready' : isTop4 ? '1–3m' : `~${waitTime}m`}
                       </div>
                     </div>

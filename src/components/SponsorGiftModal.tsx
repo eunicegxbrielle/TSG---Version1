@@ -178,12 +178,12 @@ export const SponsorGiftModal: React.FC<SponsorGiftModalProps> = ({
         </div>
 
         {/* Rule explanation strip */}
-        <div className="px-5 sm:px-6 py-2.5 bg-amber-50/70 dark:bg-amber-950/20 border-b border-stone-200 dark:border-amber-900/30 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs text-stone-600 dark:text-neutral-300">
+        <div className="px-4 sm:px-6 py-2.5 bg-amber-50/70 dark:bg-amber-950/20 border-b border-stone-200 dark:border-amber-900/30 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs sm:text-sm text-stone-600 dark:text-neutral-300">
           <span>
             <strong className="text-amber-800 dark:text-amber-300">Technical Skill is Required</strong> (1 per tribute).{' '}
             <strong className="text-stone-900 dark:text-neutral-200">Character & Sportsmanship is Optional.</strong>
           </span>
-          <span className="text-amber-700 dark:text-amber-400/90 font-mono text-[11px] shrink-0">
+          <span className="text-amber-700 dark:text-amber-400/90 font-mono text-xs shrink-0">
             {allTechnicalSelected ? 'Ready · Auto Re-Join Enabled' : `${requiredCount - technicalAllocated} Tech Required`}
           </span>
         </div>
@@ -208,17 +208,17 @@ export const SponsorGiftModal: React.FC<SponsorGiftModalProps> = ({
                       : 'bg-stone-50 dark:bg-[#161822] border-stone-200 dark:border-neutral-800 hover:border-stone-300 dark:hover:border-neutral-700'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] font-mono tracking-wider uppercase text-amber-700 dark:text-amber-400">
+                  <div className="flex items-center justify-between gap-1.5 mb-1">
+                    <span className="text-xs font-mono tracking-wide uppercase text-amber-700 dark:text-amber-400">
                       {r.roleLabel}
                     </span>
                     {hasTech ? (
-                      <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold">
+                      <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs font-bold">
                         {hasTrait ? '2/2 ✓' : 'Tech ✓'}
                       </span>
                     ) : (
-                      <span className="text-[10px] text-amber-700 dark:text-amber-400/80 font-mono">
-                        Required
+                      <span className="text-xs text-amber-700 dark:text-amber-400/80 font-mono">
+                        Req
                       </span>
                     )}
                   </div>
@@ -269,14 +269,14 @@ export const SponsorGiftModal: React.FC<SponsorGiftModalProps> = ({
               {/* Section 1: Technical Skills (REQUIRED) */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold font-cinzel text-amber-800 dark:text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+                  <span className="text-xs sm:text-sm font-bold font-sans text-amber-800 dark:text-amber-300 uppercase tracking-wide flex items-center gap-1.5">
                     <Shield className="w-3.5 h-3.5" />
                     1. Technical Skill (Required · Pick 1)
                   </span>
                   {activeRecipient.technicalSkill ? (
                     <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">Selected ✓</span>
                   ) : (
-                    <span className="text-[11px] text-amber-700 dark:text-amber-400 font-mono">Required</span>
+                    <span className="text-xs text-amber-700 dark:text-amber-400 font-mono">Required</span>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -287,7 +287,7 @@ export const SponsorGiftModal: React.FC<SponsorGiftModalProps> = ({
                         key={skill}
                         type="button"
                         onClick={() => handleSelectSkill(skill)}
-                        className={`min-h-[40px] px-3 py-2 text-xs font-medium rounded-lg border transition-all ${
+                        className={`min-h-[42px] px-3.5 py-2 text-sm sm:text-xs font-medium rounded-lg border transition-all ${
                           isSelected
                             ? 'bg-amber-500 text-black border-amber-500 dark:border-amber-400 font-bold shadow-md dark:shadow-amber-950/50'
                             : 'bg-stone-50 dark:bg-[#151722] text-stone-700 dark:text-neutral-300 border-stone-200 dark:border-neutral-800 hover:border-amber-500/60 dark:hover:border-amber-700/60 hover:text-stone-900 dark:hover:text-white'
@@ -303,14 +303,14 @@ export const SponsorGiftModal: React.FC<SponsorGiftModalProps> = ({
               {/* Section 2: Character & Sportsmanship (OPTIONAL) */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold font-cinzel text-stone-800 dark:text-neutral-200 uppercase tracking-wider flex items-center gap-1.5">
+                  <span className="text-xs sm:text-sm font-bold font-sans text-stone-800 dark:text-neutral-200 uppercase tracking-wide flex items-center gap-1.5">
                     <Award className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                     2. Character & Sportsmanship (Optional · Tap to Toggle)
                   </span>
                   {activeRecipient.characterTrait ? (
                     <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">Selected ✓</span>
                   ) : (
-                    <span className="text-[11px] text-stone-500 dark:text-neutral-400 font-mono">Optional</span>
+                    <span className="text-xs text-stone-500 dark:text-neutral-400 font-mono">Optional</span>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -321,7 +321,7 @@ export const SponsorGiftModal: React.FC<SponsorGiftModalProps> = ({
                         key={trait}
                         type="button"
                         onClick={() => handleSelectTrait(trait)}
-                        className={`min-h-[40px] px-3 py-2 text-xs font-medium rounded-lg border transition-all ${
+                        className={`min-h-[42px] px-3.5 py-2 text-sm sm:text-xs font-medium rounded-lg border transition-all ${
                           isSelected
                             ? 'bg-amber-500 text-black border-amber-500 dark:border-amber-400 font-bold shadow-md dark:shadow-amber-950/50'
                             : 'bg-stone-50 dark:bg-[#151722] text-stone-700 dark:text-neutral-300 border-stone-200 dark:border-neutral-800 hover:border-amber-500/60 dark:hover:border-amber-700/60 hover:text-stone-900 dark:hover:text-white'
@@ -337,7 +337,7 @@ export const SponsorGiftModal: React.FC<SponsorGiftModalProps> = ({
           )}
 
           {errorMsg && (
-            <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/50 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
+            <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/50 text-sm text-red-700 dark:text-red-300 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
               <span>{errorMsg}</span>
             </div>
@@ -346,7 +346,7 @@ export const SponsorGiftModal: React.FC<SponsorGiftModalProps> = ({
 
         {/* Footer Actions */}
         <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-t border-stone-200 dark:border-amber-950/60 bg-stone-50 dark:bg-[#0e1017] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
-          <div className="text-xs text-stone-500 dark:text-neutral-400">
+          <div className="text-xs sm:text-sm text-stone-500 dark:text-neutral-400">
             {allTechnicalSelected ? (
               <span className="text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                 <Check className="w-4 h-4 shrink-0" /> {totalBestowed} gifts ready — submitting auto-joins The Reaping!
@@ -363,7 +363,7 @@ export const SponsorGiftModal: React.FC<SponsorGiftModalProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveRecipientIdx((prev) => prev + 1)}
-                className="min-h-[44px] px-4 py-2 text-xs font-semibold text-stone-700 dark:text-neutral-200 hover:text-stone-900 dark:hover:text-white bg-stone-200 dark:bg-neutral-800 rounded-xl transition-colors"
+                className="min-h-[44px] px-4 py-2 text-sm sm:text-xs font-semibold text-stone-700 dark:text-neutral-200 hover:text-stone-900 dark:hover:text-white bg-stone-200 dark:bg-neutral-800 rounded-xl transition-colors"
               >
                 Next Tribute →
               </button>
@@ -373,7 +373,7 @@ export const SponsorGiftModal: React.FC<SponsorGiftModalProps> = ({
               type="button"
               onClick={handleSubmit}
               disabled={!allTechnicalSelected}
-              className={`min-h-[46px] w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold font-cinzel transition-all shadow-lg flex items-center justify-center gap-2 ${
+              className={`min-h-[46px] w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-bold font-sans transition-all shadow-lg flex items-center justify-center gap-2 ${
                 allTechnicalSelected
                   ? 'bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-black hover:from-amber-300 hover:to-amber-500 dark:shadow-amber-950/80 cursor-pointer active:scale-95'
                   : 'bg-stone-200 dark:bg-neutral-800 text-stone-500 dark:text-neutral-500 border border-stone-300 dark:border-neutral-700/50 cursor-not-allowed opacity-60'

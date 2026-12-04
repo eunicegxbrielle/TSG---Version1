@@ -11,6 +11,8 @@
 :root {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 .dark {
@@ -21,6 +23,10 @@ html,
 body {
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 button,
@@ -29,6 +35,15 @@ select,
 input,
 textarea {
   touch-action: manipulation;
+}
+
+/* Prevent iOS Safari / mobile browser auto-zoom when focusing form controls */
+@media (max-width: 639px) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: max(1rem, 16px);
+  }
 }
 
 .font-cinzel {

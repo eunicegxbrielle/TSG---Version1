@@ -68,11 +68,18 @@ const INITIAL_PLAYERS: Player[] = [
     category: 'Advance',
     avatarUrl: createTributeSvgAvatar('Katniss Everdeen', 0),
     bio: 'Pinpoint cross-court smashes and relentless back-court recovery. Never misses a crucial line call.',
+    isProfilePublic: true,
     stats: {
       totalGames: 16,
       totalWins: 13,
       totalLoses: 3,
       winRate: 81,
+      pointDiff: 42,
+    },
+    sessionStats: {
+      'SHUTTLE-74-S1': { totalGames: 6, totalWins: 5, totalLoses: 1, winRate: 83, pointDiff: 18 },
+      'SHUTTLE-74-S2': { totalGames: 6, totalWins: 5, totalLoses: 1, winRate: 83, pointDiff: 15 },
+      'SHUTTLE-75-QUARTER': { totalGames: 4, totalWins: 3, totalLoses: 1, winRate: 75, pointDiff: 9 },
     },
     sponsorGifts: {
       Smash: 9,
@@ -95,11 +102,18 @@ const INITIAL_PLAYERS: Player[] = [
     category: 'Intermediate',
     avatarUrl: createTributeSvgAvatar('Peeta Mellark', 1),
     bio: 'Steady doubles anchor known for deceptive net drops, supportive communication, and clutch saves.',
+    isProfilePublic: true,
     stats: {
       totalGames: 14,
       totalWins: 10,
       totalLoses: 4,
       winRate: 71,
+      pointDiff: 24,
+    },
+    sessionStats: {
+      'SHUTTLE-74-S1': { totalGames: 5, totalWins: 3, totalLoses: 2, winRate: 60, pointDiff: 6 },
+      'SHUTTLE-74-S2': { totalGames: 5, totalWins: 4, totalLoses: 1, winRate: 80, pointDiff: 12 },
+      'SHUTTLE-75-QUARTER': { totalGames: 4, totalWins: 3, totalLoses: 1, winRate: 75, pointDiff: 6 },
     },
     sponsorGifts: {
       Drop: 6,
@@ -119,11 +133,18 @@ const INITIAL_PLAYERS: Player[] = [
     category: 'Advance',
     avatarUrl: createTributeSvgAvatar('Finnick Odair', 2),
     bio: 'Lightning-fast net kills and razor-sharp flick serves. Thrives in fast flat-drive exchanges.',
+    isProfilePublic: true,
     stats: {
       totalGames: 15,
       totalWins: 12,
       totalLoses: 3,
       winRate: 80,
+      pointDiff: 38,
+    },
+    sessionStats: {
+      'SHUTTLE-74-S1': { totalGames: 5, totalWins: 4, totalLoses: 1, winRate: 80, pointDiff: 14 },
+      'SHUTTLE-74-S2': { totalGames: 6, totalWins: 5, totalLoses: 1, winRate: 83, pointDiff: 16 },
+      'SHUTTLE-75-QUARTER': { totalGames: 4, totalWins: 3, totalLoses: 1, winRate: 75, pointDiff: 8 },
     },
     sponsorGifts: {
       'Net Kill': 10,
@@ -143,11 +164,18 @@ const INITIAL_PLAYERS: Player[] = [
     category: 'Intermediate',
     avatarUrl: createTributeSvgAvatar('Johanna Mason', 3),
     bio: 'Fearless left-wing attacker with crisp backhand clears and fearless front-court pressure.',
+    isProfilePublic: true,
     stats: {
       totalGames: 13,
       totalWins: 9,
       totalLoses: 4,
       winRate: 69,
+      pointDiff: 18,
+    },
+    sessionStats: {
+      'SHUTTLE-74-S1': { totalGames: 5, totalWins: 3, totalLoses: 2, winRate: 60, pointDiff: 5 },
+      'SHUTTLE-74-S2': { totalGames: 5, totalWins: 4, totalLoses: 1, winRate: 80, pointDiff: 11 },
+      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: 67, pointDiff: 2 },
     },
     sponsorGifts: {
       'Backhand Clear': 8,
@@ -167,11 +195,18 @@ const INITIAL_PLAYERS: Player[] = [
     category: 'Advance',
     avatarUrl: createTributeSvgAvatar('Haymitch Abernathy', 0),
     bio: 'Veteran tactician who controls tempo with high defensive lifts and calm late-game placement.',
+    isProfilePublic: true,
     stats: {
       totalGames: 12,
       totalWins: 8,
       totalLoses: 4,
       winRate: 67,
+      pointDiff: 14,
+    },
+    sessionStats: {
+      'SHUTTLE-74-S1': { totalGames: 4, totalWins: 3, totalLoses: 1, winRate: 75, pointDiff: 8 },
+      'SHUTTLE-74-S2': { totalGames: 5, totalWins: 3, totalLoses: 2, winRate: 60, pointDiff: 4 },
+      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: 67, pointDiff: 2 },
     },
     sponsorGifts: {
       Recovery: 9,
@@ -189,11 +224,17 @@ const INITIAL_PLAYERS: Player[] = [
     category: 'Lower Intermediate',
     avatarUrl: createTributeSvgAvatar('Rue', 4),
     bio: 'Agile court mover covering every corner effortlessly with soft drops and upbeat spirit.',
+    isProfilePublic: true,
     stats: {
       totalGames: 8,
       totalWins: 5,
       totalLoses: 3,
       winRate: 63,
+      pointDiff: 6,
+    },
+    sessionStats: {
+      'SHUTTLE-74-S2': { totalGames: 5, totalWins: 3, totalLoses: 2, winRate: 60, pointDiff: 4 },
+      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: 67, pointDiff: 2 },
     },
     sponsorGifts: {
       Footwork: 8,
@@ -211,11 +252,17 @@ const INITIAL_PLAYERS: Player[] = [
     category: 'Advance',
     avatarUrl: createTributeSvgAvatar('Cato', 3),
     bio: 'Powerhouse smasher from the rear court who turns every loose lift into an instant point.',
+    isProfilePublic: true,
     stats: {
       totalGames: 7,
       totalWins: 5,
       totalLoses: 2,
       winRate: 71,
+      pointDiff: 19,
+    },
+    sessionStats: {
+      'SHUTTLE-74-S1': { totalGames: 4, totalWins: 3, totalLoses: 1, winRate: 75, pointDiff: 11 },
+      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: 67, pointDiff: 8 },
     },
     sponsorGifts: {
       Smash: 9,
@@ -234,11 +281,16 @@ const INITIAL_PLAYERS: Player[] = [
     category: 'Beginner',
     avatarUrl: createTributeSvgAvatar('Glimmer Belcourt', 1),
     bio: 'Focused on tight low serves and stylish rallying while climbing through District 2.',
+    isProfilePublic: true,
     stats: {
       totalGames: 5,
       totalWins: 2,
       totalLoses: 3,
       winRate: 40,
+      pointDiff: -8,
+    },
+    sessionStats: {
+      'SHUTTLE-75-QUARTER': { totalGames: 5, totalWins: 2, totalLoses: 3, winRate: 40, pointDiff: -8 },
     },
     sponsorGifts: {
       'Low Serve': 4,
@@ -255,11 +307,16 @@ const INITIAL_PLAYERS: Player[] = [
     category: 'Newbie',
     avatarUrl: createTributeSvgAvatar('Cinna', 5),
     bio: 'Fresh into The Reaping with clean clears, sharp court style, and endless enthusiasm.',
+    isProfilePublic: true,
     stats: {
       totalGames: 4,
       totalWins: 2,
       totalLoses: 2,
       winRate: 50,
+      pointDiff: -2,
+    },
+    sessionStats: {
+      'SHUTTLE-75-QUARTER': { totalGames: 4, totalWins: 2, totalLoses: 2, winRate: 50, pointDiff: -2 },
     },
     sponsorGifts: {
       'Low Serve': 3,
@@ -386,6 +443,27 @@ export async function initializeStorage(): Promise<void> {
         if (p.bio === undefined) {
           p.bio = seedMatch?.bio || `${p.category} tribute competing from ${p.district}.`;
           changed = true;
+        }
+        if (p.isProfilePublic === undefined) {
+          p.isProfilePublic = true;
+          changed = true;
+        }
+        if (p.stats.pointDiff === undefined) {
+          p.stats.pointDiff = seedMatch?.stats.pointDiff ?? 0;
+          changed = true;
+        }
+        if (seedMatch?.sessionStats) {
+          if (!p.sessionStats) {
+            p.sessionStats = { ...seedMatch.sessionStats };
+            changed = true;
+          } else {
+            Object.entries(seedMatch.sessionStats).forEach(([sid, sStats]) => {
+              if (!p.sessionStats![sid]) {
+                p.sessionStats![sid] = { ...sStats };
+                changed = true;
+              }
+            });
+          }
         }
 
         const sg = migrateGiftRecord(p.sponsorGifts);
@@ -567,11 +645,13 @@ export function createOrUpdatePlayer(
     district,
     avatarUrl: avatarUrl || createTributeSvgAvatar(name),
     bio: bio?.trim() || `${category} tribute representing ${district} in The Shuttle Games.`,
+    isProfilePublic: true,
     stats: {
       totalGames: 0,
       totalWins: 0,
       totalLoses: 0,
       winRate: 0,
+      pointDiff: 0,
     },
     sponsorGifts: {},
     sessionsJoined: activeSessionId ? [activeSessionId] : [],
@@ -716,11 +796,13 @@ export function registerTributeAccount(params: {
     bio:
       params.bio?.trim() ||
       `${params.category} tribute representing ${district} in The Shuttle Games.`,
+    isProfilePublic: true,
     stats: {
       totalGames: 0,
       totalWins: 0,
       totalLoses: 0,
       winRate: 0,
+      pointDiff: 0,
     },
     sponsorGifts: {},
     sessionsJoined: activeSessionId ? [activeSessionId] : [],
@@ -781,6 +863,7 @@ export function updatePlayerProfile(
     category?: SkillCategory;
     bio?: string;
     avatarUrl?: string;
+    isProfilePublic?: boolean;
   }
 ): Player | null {
   const players = getTributes();
@@ -800,6 +883,9 @@ export function updatePlayerProfile(
   }
   if (updates.avatarUrl) {
     target.avatarUrl = updates.avatarUrl;
+  }
+  if (typeof updates.isProfilePublic === 'boolean') {
+    target.isProfilePublic = updates.isProfilePublic;
   }
 
   players[idx] = target;
@@ -1161,15 +1247,20 @@ export function recordMatchScore(
   const t1Players = [match.team1.player1, match.team1.player2].filter(Boolean) as Player[];
   const t2Players = [match.team2.player1, match.team2.player2].filter(Boolean) as Player[];
 
-  const applyWinLoss = (statsObj: PlayerStats, isWinner: boolean): PlayerStats => {
+  const applyWinLoss = (
+    statsObj: PlayerStats,
+    isWinner: boolean,
+    pointDiffDelta: number
+  ): PlayerStats => {
     const totalGames = statsObj.totalGames + 1;
     const totalWins = statsObj.totalWins + (isWinner ? 1 : 0);
     const totalLoses = statsObj.totalLoses + (isWinner ? 0 : 1);
     const winRate = totalGames > 0 ? Math.round((totalWins / totalGames) * 100) : 0;
-    return { totalGames, totalWins, totalLoses, winRate };
+    const pointDiff = (statsObj.pointDiff || 0) + pointDiffDelta;
+    return { totalGames, totalWins, totalLoses, winRate, pointDiff };
   };
 
-  const updatePlayerWinLoss = (p: Player, isWinner: boolean) => {
+  const updatePlayerWinLoss = (p: Player, isWinner: boolean, pointDiffDelta: number) => {
     const tribute = allTributes.find((t) => t.id === p.id);
     if (!tribute) return;
 
@@ -1181,14 +1272,18 @@ export function recordMatchScore(
         tribute.sessionsJoined.some((sid) => sessions.find((s) => s.id === sid)?.month === matchMonth);
       tribute.monthlyStats[matchMonth] = hasPriorBaselineInMonth
         ? { ...tribute.stats }
-        : { totalGames: 0, totalWins: 0, totalLoses: 0, winRate: 0 };
+        : { totalGames: 0, totalWins: 0, totalLoses: 0, winRate: 0, pointDiff: 0 };
     }
 
     // Update overall stats
-    tribute.stats = applyWinLoss(tribute.stats, isWinner);
+    tribute.stats = applyWinLoss(tribute.stats, isWinner, pointDiffDelta);
 
     // Update monthly stats
-    tribute.monthlyStats[matchMonth] = applyWinLoss(tribute.monthlyStats[matchMonth], isWinner);
+    tribute.monthlyStats[matchMonth] = applyWinLoss(
+      tribute.monthlyStats[matchMonth],
+      isWinner,
+      pointDiffDelta
+    );
 
     // Update current session (Current Reaping) stats
     if (!tribute.sessionStats) tribute.sessionStats = {};
@@ -1197,12 +1292,20 @@ export function recordMatchScore(
       totalWins: 0,
       totalLoses: 0,
       winRate: 0,
+      pointDiff: 0,
     };
-    tribute.sessionStats[match.sessionId] = applyWinLoss(prevSessStats, isWinner);
+    tribute.sessionStats[match.sessionId] = applyWinLoss(
+      prevSessStats,
+      isWinner,
+      pointDiffDelta
+    );
   };
 
-  t1Players.forEach((p) => updatePlayerWinLoss(p, winningTeam === 1));
-  t2Players.forEach((p) => updatePlayerWinLoss(p, winningTeam === 2));
+  const team1Diff = scoreTeam1 - scoreTeam2;
+  const team2Diff = scoreTeam2 - scoreTeam1;
+
+  t1Players.forEach((p) => updatePlayerWinLoss(p, winningTeam === 1, team1Diff));
+  t2Players.forEach((p) => updatePlayerWinLoss(p, winningTeam === 2, team2Diff));
   saveTributes(allTributes);
 
   // Add match to history
@@ -1319,15 +1422,96 @@ export function getPlayerCurrentReapingStats(player: Player, sessionId: string):
   );
   let totalWins = 0;
   let totalLoses = 0;
+  let pointDiff = 0;
   matches.forEach((m) => {
     const inT1 = m.team1.player1.id === player.id || m.team1.player2?.id === player.id;
     const isWin = (inT1 && m.winnerTeam === 1) || (!inT1 && m.winnerTeam === 2);
+    const s1 = m.team1.score ?? 0;
+    const s2 = m.team2.score ?? 0;
+    pointDiff += inT1 ? s1 - s2 : s2 - s1;
     if (isWin) totalWins += 1;
     else totalLoses += 1;
   });
   const totalGames = totalWins + totalLoses;
   const winRate = totalGames > 0 ? Math.round((totalWins / totalGames) * 100) : 0;
-  return { totalGames, totalWins, totalLoses, winRate };
+  return { totalGames, totalWins, totalLoses, winRate, pointDiff };
+}
+
+/**
+ * Unified ranking comparator considering Win Rate, Point Difference, Total Wins, and Games Played.
+ */
+export function compareTributeStats(a: PlayerStats, b: PlayerStats): number {
+  if (b.winRate !== a.winRate) {
+    return b.winRate - a.winRate;
+  }
+  const diffA = a.pointDiff ?? 0;
+  const diffB = b.pointDiff ?? 0;
+  if (diffB !== diffA) {
+    return diffB - diffA;
+  }
+  if (b.totalWins !== a.totalWins) {
+    return b.totalWins - a.totalWins;
+  }
+  return b.totalGames - a.totalGames;
+}
+
+export interface PreviousSessionRankEntry {
+  sessionId: string;
+  sessionName: string;
+  sessionDate: string;
+  rank: number;
+  totalParticipants: number;
+  stats: PlayerStats;
+}
+
+export function getPlayerPreviousSessionRanks(playerId: string): PreviousSessionRankEntry[] {
+  const sessions = getSessions();
+  const activeSessionId = getActiveSessionId();
+  const allTributes = getTributes();
+  const target = allTributes.find((t) => t.id === playerId);
+  if (!target) return [];
+
+  const previousSessions = sessions
+    .filter((s) => s.id !== activeSessionId && !s.isActive)
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+  const results: PreviousSessionRankEntry[] = [];
+
+  previousSessions.forEach((sess) => {
+    const participants = allTributes.filter(
+      (t) =>
+        sess.tributesPresent.includes(t.id) ||
+        t.sessionsJoined.includes(sess.id) ||
+        (t.sessionStats?.[sess.id]?.totalGames ?? 0) > 0
+    );
+
+    const isParticipant = participants.some((p) => p.id === playerId);
+    if (!isParticipant || participants.length === 0) return;
+
+    const ranked = participants
+      .map((p) => ({
+        player: p,
+        stats: getPlayerCurrentReapingStats(p, sess.id),
+      }))
+      .sort(
+        (a, b) =>
+          compareTributeStats(a.stats, b.stats) || a.player.name.localeCompare(b.player.name)
+      );
+
+    const rankIdx = ranked.findIndex((entry) => entry.player.id === playerId);
+    if (rankIdx >= 0) {
+      results.push({
+        sessionId: sess.id,
+        sessionName: sess.name,
+        sessionDate: sess.date,
+        rank: rankIdx + 1,
+        totalParticipants: ranked.length,
+        stats: ranked[rankIdx].stats,
+      });
+    }
+  });
+
+  return results;
 }
 
 export function getPlayerCurrentReapingGifts(

@@ -383,11 +383,11 @@ export const Version1App: React.FC<Version1AppProps> = ({
 
       {/* Global Alert Strip for Arena Assignment, Pre-Ready & Post-Game Kudos (visible on non-queue tabs too) */}
       {currentPlayer && activeTab !== 'queue' && activeMatch && (
-        <div className="bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-black px-3 sm:px-4 py-2.5 shadow-lg">
-          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+        <div className="bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-black px-3 sm:px-4 py-3 shadow-lg">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5 text-sm sm:text-xs font-bold">
             <div className="flex items-center gap-2 min-w-0">
               <Swords className="w-4 h-4 shrink-0 animate-bounce" />
-              <span className="font-cinzel uppercase tracking-wide">
+              <span className="font-sans font-bold tracking-normal">
                 Tribute, please go to {activeMatch.courtName}. &ldquo;May the shots be ever on your favor.&rdquo;
               </span>
             </div>
@@ -395,15 +395,15 @@ export const Version1App: React.FC<Version1AppProps> = ({
               <button
                 type="button"
                 onClick={() => announceArenaAssignmentAlert(activeMatch.courtName)}
-                className="min-h-[38px] px-3 py-1 rounded-lg bg-black/15 hover:bg-black/25 text-black inline-flex items-center gap-1 font-mono text-[11px]"
+                className="min-h-[40px] px-3 py-1.5 rounded-lg bg-black/15 hover:bg-black/25 text-black inline-flex items-center gap-1.5 font-sans font-bold text-xs sm:text-sm"
               >
-                <Volume2 className="w-3.5 h-3.5" />
+                <Volume2 className="w-4 h-4" />
                 Announcer
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('queue')}
-                className="min-h-[38px] px-3 py-1 rounded-lg bg-black text-amber-300 font-cinzel text-[11px]"
+                className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-black text-amber-300 font-sans font-bold text-xs sm:text-sm"
               >
                 Go to {activeMatch.courtName}
               </button>
@@ -413,11 +413,11 @@ export const Version1App: React.FC<Version1AppProps> = ({
       )}
 
       {currentPlayer && activeTab !== 'queue' && preReadyState.isPreReady && preReadyState.match && !activeMatch && (
-        <div className="bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-black px-3 sm:px-4 py-2.5 shadow-lg">
-          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+        <div className="bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-black px-3 sm:px-4 py-3 shadow-lg">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5 text-sm sm:text-xs font-bold">
             <div className="flex items-center gap-2 min-w-0">
               <Zap className="w-4 h-4 fill-current shrink-0 animate-bounce" />
-              <span className="font-cinzel uppercase tracking-wide">
+              <span className="font-sans font-bold tracking-normal">
                 Get Ready, Tribute! You Are Next into{' '}
                 {preReadyState.targetCourtId ? `Arena ${preReadyState.targetCourtId}` : 'the Arena'}.
               </span>
@@ -426,15 +426,15 @@ export const Version1App: React.FC<Version1AppProps> = ({
               <button
                 type="button"
                 onClick={() => announcePreReadyAlert(preReadyState.targetCourtId)}
-                className="min-h-[38px] px-3 py-1 rounded-lg bg-black/15 hover:bg-black/25 text-black inline-flex items-center gap-1 font-mono text-[11px]"
+                className="min-h-[40px] px-3 py-1.5 rounded-lg bg-black/15 hover:bg-black/25 text-black inline-flex items-center gap-1.5 font-sans font-bold text-xs sm:text-sm"
               >
-                <Volume2 className="w-3.5 h-3.5" />
+                <Volume2 className="w-4 h-4" />
                 Alert
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('queue')}
-                className="min-h-[38px] px-3 py-1 rounded-lg bg-black text-amber-300 font-cinzel text-[11px]"
+                className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-black text-amber-300 font-sans font-bold text-xs sm:text-sm"
               >
                 Go to The Reaping
               </button>
@@ -444,28 +444,28 @@ export const Version1App: React.FC<Version1AppProps> = ({
       )}
 
       {currentPlayer && activeTab !== 'queue' && pendingKudosMatch && !activeMatch && (
-        <div className="bg-amber-50 dark:bg-amber-950/90 border-b border-amber-300 dark:border-amber-500/60 px-3 sm:px-4 py-2.5 shadow-lg">
-          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="bg-amber-50 dark:bg-amber-950/90 border-b border-amber-300 dark:border-amber-500/60 px-3 sm:px-4 py-3 shadow-lg">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5 text-sm sm:text-xs">
             <div className="flex items-center gap-2 text-stone-800 dark:text-amber-100 min-w-0">
               <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
               <span>
-                <strong className="font-cinzel text-amber-800 dark:text-amber-300">Match Complete!</strong> Bestow
-                Sponsor's Gifts to automatically re-join The Reaping queue.
+                <strong className="font-sans font-bold text-amber-800 dark:text-amber-300">Match Complete!</strong> Bestow
+                Sponsor&apos;s Gifts to automatically re-join The Reaping queue.
               </span>
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
               <button
                 type="button"
                 onClick={() => announcePostGameKudosAlert()}
-                className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg bg-white dark:bg-black/40 border border-amber-300 dark:border-amber-500/40 text-amber-700 dark:text-amber-300"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg bg-white dark:bg-black/40 border border-amber-300 dark:border-amber-500/40 text-amber-700 dark:text-amber-300"
                 title="Replay voice & vibration alert"
               >
-                <BellRing className="w-3.5 h-3.5" />
+                <BellRing className="w-4 h-4" />
               </button>
               <button
                 type="button"
                 onClick={() => setIsKudosModalOpen(true)}
-                className="min-h-[38px] px-3 py-1.5 rounded-lg bg-amber-400 text-black font-cinzel font-bold text-[11px]"
+                className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-amber-400 text-black font-sans font-bold text-xs sm:text-sm"
               >
                 Bestow Gifts Now
               </button>
@@ -528,6 +528,7 @@ export const Version1App: React.FC<Version1AppProps> = ({
             activeMonth={activeMonth}
             onOpenPlayerModal={() => setIsPlayerModalOpen(true)}
             onViewProfile={handleViewProfile}
+            onProfileUpdated={refreshData}
           />
         )}
       </main>

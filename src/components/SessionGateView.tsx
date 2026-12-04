@@ -235,7 +235,7 @@ export const SessionGateView: React.FC<SessionGateViewProps> = ({
                 <div className="text-xs font-mono text-amber-700 dark:text-amber-400 font-semibold">
                   Signed In Tribute
                 </div>
-                <div className="text-sm font-bold text-stone-900 dark:text-white truncate">
+                <div className="text-base font-bold text-stone-900 dark:text-white truncate">
                   {currentPlayer.name}
                   {currentPlayer.username && (
                     <span className="ml-1.5 text-xs font-mono font-normal text-amber-700 dark:text-amber-400">
@@ -243,7 +243,7 @@ export const SessionGateView: React.FC<SessionGateViewProps> = ({
                     </span>
                   )}
                 </div>
-                <div className="text-xs text-stone-500 dark:text-neutral-400">
+                <div className="text-xs sm:text-sm text-stone-500 dark:text-neutral-400">
                   {currentPlayer.category} · {districtLabel}
                 </div>
               </div>
@@ -251,7 +251,7 @@ export const SessionGateView: React.FC<SessionGateViewProps> = ({
             <button
               type="button"
               onClick={onSignOut}
-              className="text-xs text-amber-700 dark:text-amber-400 hover:underline shrink-0"
+              className="text-xs sm:text-sm font-medium text-amber-700 dark:text-amber-400 hover:underline shrink-0"
             >
               Sign Out
             </button>
@@ -278,13 +278,13 @@ export const SessionGateView: React.FC<SessionGateViewProps> = ({
                 setEntryMode('code');
                 setError(null);
               }}
-              className={`min-h-[42px] py-2 px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors ${
+              className={`min-h-[44px] py-2 px-3 rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors ${
                 entryMode === 'code'
                   ? 'bg-white dark:bg-[#191c27] text-stone-900 dark:text-amber-200 shadow-xs'
                   : 'text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200'
               }`}
             >
-              <KeyRound className="w-3.5 h-3.5" />
+              <KeyRound className="w-4 h-4" />
               Enter Game Code
             </button>
             <button
@@ -293,13 +293,13 @@ export const SessionGateView: React.FC<SessionGateViewProps> = ({
                 setEntryMode('qr');
                 setError(null);
               }}
-              className={`min-h-[42px] py-2 px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors ${
+              className={`min-h-[44px] py-2 px-3 rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors ${
                 entryMode === 'qr'
                   ? 'bg-white dark:bg-[#191c27] text-stone-900 dark:text-amber-200 shadow-xs'
                   : 'text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200'
               }`}
             >
-              <QrCode className="w-3.5 h-3.5" />
+              <QrCode className="w-4 h-4" />
               Scan QR Code
             </button>
           </div>
@@ -309,7 +309,7 @@ export const SessionGateView: React.FC<SessionGateViewProps> = ({
               <div>
                 <label
                   htmlFor="reaping-game-code-input"
-                  className="block text-xs font-mono uppercase tracking-wider text-stone-700 dark:text-neutral-300 mb-1.5"
+                  className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1.5"
                 >
                   Game Code
                 </label>
@@ -322,12 +322,12 @@ export const SessionGateView: React.FC<SessionGateViewProps> = ({
                     setError(null);
                   }}
                   placeholder="Enter today's Game Code"
-                  className="w-full min-h-[48px] px-4 py-2.5 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl font-mono text-sm tracking-wider uppercase text-stone-900 dark:text-amber-200 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                  className="w-full min-h-[48px] px-4 py-2.5 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl font-mono text-base sm:text-sm tracking-wider uppercase text-stone-900 dark:text-amber-200 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
                 />
               </div>
 
               {error && (
-                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/60 text-xs text-red-700 dark:text-red-200 flex items-center gap-2">
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/60 text-sm text-red-700 dark:text-red-200 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
                   <span>{error}</span>
                 </div>
@@ -335,7 +335,7 @@ export const SessionGateView: React.FC<SessionGateViewProps> = ({
 
               <button
                 type="submit"
-                className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-cinzel font-bold text-xs uppercase tracking-wider shadow-md inline-flex items-center justify-center gap-2 transition-all active:scale-95"
+                className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-bold text-sm tracking-wide shadow-md inline-flex items-center justify-center gap-2 transition-all active:scale-95"
               >
                 <span>Enter The Reaping</span>
                 <ArrowRight className="w-4 h-4" />
@@ -360,7 +360,7 @@ export const SessionGateView: React.FC<SessionGateViewProps> = ({
                   <button
                     type="button"
                     onClick={stopCamera}
-                    className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-stone-100 dark:bg-neutral-800 text-stone-800 dark:text-neutral-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                    className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-stone-100 dark:bg-neutral-800 text-stone-800 dark:text-neutral-200 text-sm font-semibold inline-flex items-center justify-center gap-1.5"
                   >
                     <X className="w-4 h-4" />
                     Stop Camera Scanner
@@ -369,14 +369,14 @@ export const SessionGateView: React.FC<SessionGateViewProps> = ({
               ) : (
                 <div className="p-6 rounded-xl bg-stone-50 dark:bg-[#0b0d12] border border-dashed border-stone-300 dark:border-neutral-700 text-center space-y-4">
                   <QrCode className="w-10 h-10 text-amber-600 dark:text-amber-400 mx-auto" />
-                  <p className="text-xs text-stone-600 dark:text-neutral-400 max-w-xs mx-auto">
+                  <p className="text-sm text-stone-600 dark:text-neutral-400 max-w-xs mx-auto leading-relaxed">
                     Point your camera at the Gamemaker&apos;s Reaping QR code, or upload a photo of the QR code.
                   </p>
                   <div className="flex flex-col sm:flex-row items-stretch justify-center gap-2.5">
                     <button
                       type="button"
                       onClick={startCameraScan}
-                      className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-cinzel font-bold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-all active:scale-95"
+                      className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-bold text-sm tracking-wide inline-flex items-center justify-center gap-2 transition-all active:scale-95"
                     >
                       <Camera className="w-4 h-4" />
                       Open Camera Scanner
@@ -392,7 +392,7 @@ export const SessionGateView: React.FC<SessionGateViewProps> = ({
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="min-h-[44px] px-4 py-2.5 rounded-xl bg-white dark:bg-[#151822] border border-stone-300 dark:border-neutral-700 hover:border-amber-500/60 text-stone-800 dark:text-neutral-200 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                      className="min-h-[46px] px-4 py-2.5 rounded-xl bg-white dark:bg-[#151822] border border-stone-300 dark:border-neutral-700 hover:border-amber-500/60 text-stone-800 dark:text-neutral-200 text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
                     >
                       <Upload className="w-4 h-4" />
                       Upload QR Image
@@ -402,7 +402,7 @@ export const SessionGateView: React.FC<SessionGateViewProps> = ({
               )}
 
               {error && (
-                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/60 text-xs text-red-700 dark:text-red-200 flex items-center gap-2">
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/60 text-sm text-red-700 dark:text-red-200 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
                   <span>{error}</span>
                 </div>

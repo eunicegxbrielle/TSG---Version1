@@ -51,10 +51,10 @@ export const Header: React.FC<HeaderProps> = ({
                 className="w-8 h-8 sm:w-10 sm:h-10 object-contain rounded-full border border-amber-500/60 dark:border-amber-500/50 shadow-sm dark:shadow-amber-950/60 shrink-0"
               />
               <div className="min-w-0">
-                <span className="font-cinzel text-xs sm:text-base md:text-lg font-bold tracking-wider text-stone-900 dark:text-amber-100 group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors whitespace-nowrap block truncate">
+                <span className="font-cinzel text-sm sm:text-base md:text-lg font-bold tracking-wide sm:tracking-wider text-stone-900 dark:text-amber-100 group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors whitespace-nowrap block truncate">
                   THE SHUTTLE GAMES
                 </span>
-                <span className="hidden sm:block text-[10px] text-amber-700 dark:text-amber-500/80 uppercase tracking-widest font-mono font-medium">
+                <span className="hidden sm:block text-[11px] text-amber-700 dark:text-amber-500/80 uppercase tracking-widest font-mono font-medium">
                   Badminton Club
                 </span>
               </div>
@@ -213,12 +213,12 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={currentPlayer ? (onOpenCurrentProfile || onOpenPlayerModal) : onOpenPlayerModal}
-                className="text-left max-w-[68px] sm:max-w-[115px] truncate"
+                className="text-left max-w-[88px] sm:max-w-[125px] truncate"
               >
-                <span className="block text-[11px] sm:text-xs font-medium text-stone-900 dark:text-amber-100 truncate">
+                <span className="block text-xs sm:text-sm font-semibold text-stone-900 dark:text-amber-100 truncate">
                   {currentPlayer ? currentPlayer.name : 'Sign In'}
                 </span>
-                <span className="hidden sm:block text-[10px] text-amber-700 dark:text-amber-400/80 truncate">
+                <span className="hidden sm:block text-[11px] text-amber-700 dark:text-amber-400/80 truncate">
                   {currentPlayer?.category || 'Tribute'}
                 </span>
               </button>
@@ -235,18 +235,18 @@ export const Header: React.FC<HeaderProps> = ({
         <div
           className={`grid ${
             gamemakerAuth.isAuthorized ? 'grid-cols-4' : 'grid-cols-3'
-          } h-14 items-center`}
+          } h-16 items-center`}
         >
           <button
             type="button"
             onClick={() => setActiveTab('queue')}
-            className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors relative ${
+            className={`h-full flex flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors relative ${
               activeTab === 'queue'
                 ? 'text-amber-700 dark:text-amber-300 font-semibold'
                 : 'text-stone-500 dark:text-neutral-400'
             }`}
           >
-            <Flame className="w-4 h-4" />
+            <Flame className="w-5 h-5" />
             <span>The Reaping</span>
             {pendingKudosCount > 0 && (
               <span className="w-2 h-2 rounded-full bg-amber-500 dark:bg-amber-400 animate-ping absolute top-2 right-5" />
@@ -256,26 +256,26 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('victors')}
-            className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+            className={`h-full flex flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors ${
               activeTab === 'victors'
                 ? 'text-amber-700 dark:text-amber-300 font-semibold'
                 : 'text-stone-500 dark:text-neutral-400'
             }`}
           >
-            <Trophy className="w-4 h-4" />
+            <Trophy className="w-5 h-5" />
             <span>Victors</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('mygames')}
-            className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+            className={`h-full flex flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors ${
               activeTab === 'mygames'
                 ? 'text-amber-700 dark:text-amber-300 font-semibold'
                 : 'text-stone-500 dark:text-neutral-400'
             }`}
           >
-            <BarChart3 className="w-4 h-4" />
+            <BarChart3 className="w-5 h-5" />
             <span>My Games</span>
           </button>
 
@@ -283,13 +283,13 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('gamemaker')}
-              className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+              className={`h-full flex flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors ${
                 activeTab === 'gamemaker'
                   ? 'text-amber-700 dark:text-amber-300 font-semibold'
                   : 'text-stone-500 dark:text-neutral-400'
               }`}
             >
-              <Shield className="w-4 h-4" />
+              <Shield className="w-5 h-5" />
               <span>Console</span>
             </button>
           )}

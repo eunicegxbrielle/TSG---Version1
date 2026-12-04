@@ -388,23 +388,23 @@ export const Version2App: React.FC<Version2AppProps> = ({
           <div className="rounded-xl bg-amber-400 text-black px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 shadow-sm">
             <div className="min-w-0 flex items-center gap-2">
               <Swords className="w-4 h-4 shrink-0" />
-              <p className="font-cinzel font-bold text-xs uppercase tracking-wide">
+              <p className="font-sans font-bold text-sm sm:text-xs">
                 Tribute, please go to {activeMatch.courtName}. &ldquo;May the shots be ever on your favor.&rdquo;
               </p>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
               <button
                 type="button"
                 onClick={() => announceArenaAssignmentAlert(activeMatch.courtName)}
-                className="min-h-[38px] px-2.5 rounded-lg bg-black/15 hover:bg-black/25 text-black inline-flex items-center gap-1 font-mono text-[11px] font-semibold"
+                className="min-h-[40px] px-3 rounded-lg bg-black/15 hover:bg-black/25 text-black inline-flex items-center gap-1.5 font-sans text-xs sm:text-sm font-bold"
               >
-                <Volume2 className="w-3.5 h-3.5" />
+                <Volume2 className="w-4 h-4" />
                 Announcer
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('queue')}
-                className="min-h-[38px] px-3 rounded-lg bg-black text-amber-300 font-cinzel font-bold text-[11px]"
+                className="min-h-[40px] px-3.5 rounded-lg bg-black text-amber-300 font-sans font-bold text-xs sm:text-sm"
               >
                 {activeMatch.courtName}
               </button>
@@ -415,24 +415,24 @@ export const Version2App: React.FC<Version2AppProps> = ({
         {currentPlayer && activeTab !== 'queue' && preReadyState.isPreReady && preReadyState.match && !activeMatch && (
           <div className="rounded-xl bg-amber-400 text-black px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
             <div className="min-w-0">
-              <p className="font-cinzel font-bold text-xs uppercase tracking-wide">
+              <p className="font-sans font-bold text-sm sm:text-xs">
                 Get Ready, Tribute! Next into{' '}
                 {preReadyState.targetCourtId ? `Arena ${preReadyState.targetCourtId}` : 'the Arena'}
               </p>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
               <button
                 type="button"
                 onClick={() => announcePreReadyAlert(preReadyState.targetCourtId)}
-                className="min-h-[38px] px-2.5 rounded-lg bg-black/15 hover:bg-black/25 text-black inline-flex items-center gap-1 font-mono text-[11px] font-semibold"
+                className="min-h-[40px] px-3 rounded-lg bg-black/15 hover:bg-black/25 text-black inline-flex items-center gap-1.5 font-sans text-xs sm:text-sm font-bold"
               >
-                <Volume2 className="w-3.5 h-3.5" />
+                <Volume2 className="w-4 h-4" />
                 Alert
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('queue')}
-                className="min-h-[38px] px-3 rounded-lg bg-black text-amber-300 font-cinzel font-bold text-[11px]"
+                className="min-h-[40px] px-3.5 rounded-lg bg-black text-amber-300 font-sans font-bold text-xs sm:text-sm"
               >
                 The Reaping
               </button>
@@ -442,17 +442,17 @@ export const Version2App: React.FC<Version2AppProps> = ({
 
         {currentPlayer && activeTab !== 'queue' && pendingKudosMatch && !activeMatch && (
           <div className="rounded-xl bg-amber-50 dark:bg-amber-500/[0.08] border border-amber-300 dark:border-amber-500/35 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
-            <div className="text-xs text-stone-800 dark:text-amber-100">
-              <span className="font-cinzel font-bold text-amber-800 dark:text-amber-300 uppercase tracking-wide">
+            <div className="text-sm sm:text-xs text-stone-800 dark:text-amber-100">
+              <span className="font-sans font-bold text-amber-800 dark:text-amber-300">
                 Match Complete
               </span>
-              <span className="text-stone-600 dark:text-neutral-300"> · Bestow Sponsor's Gifts to auto re-join.</span>
+              <span className="text-stone-600 dark:text-neutral-300"> · Bestow Sponsor&apos;s Gifts to auto re-join.</span>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
               <button
                 type="button"
                 onClick={() => announcePostGameKudosAlert()}
-                className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg bg-white dark:bg-white/[0.05] border border-amber-300 dark:border-white/[0.1] text-amber-700 dark:text-amber-300"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg bg-white dark:bg-white/[0.05] border border-amber-300 dark:border-white/[0.1] text-amber-700 dark:text-amber-300"
                 title="Replay voice & vibration alert"
               >
                 <BellRing className="w-4 h-4" />
@@ -460,7 +460,7 @@ export const Version2App: React.FC<Version2AppProps> = ({
               <button
                 type="button"
                 onClick={() => setIsKudosModalOpen(true)}
-                className="min-h-[38px] px-3 rounded-lg bg-amber-400 text-black font-cinzel font-bold text-[11px]"
+                className="min-h-[40px] px-3.5 rounded-lg bg-amber-400 text-black font-sans font-bold text-xs sm:text-sm"
               >
                 Bestow Gifts
               </button>
@@ -505,6 +505,7 @@ export const Version2App: React.FC<Version2AppProps> = ({
             activeMonth={activeMonth}
             onOpenPlayerModal={() => setIsPlayerModalOpen(true)}
             onViewProfile={handleViewProfile}
+            onProfileUpdated={refreshData}
           />
         )}
 

@@ -50,7 +50,7 @@ export const HeaderV2: React.FC<HeaderV2Props> = ({
               alt="The Shuttle Games"
               className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-amber-500/50 object-contain shrink-0"
             />
-            <span className="font-cinzel text-xs sm:text-base font-bold tracking-wide sm:tracking-wider text-stone-900 dark:text-amber-100 group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors truncate">
+            <span className="font-cinzel text-sm sm:text-base font-bold tracking-wide sm:tracking-wider text-stone-900 dark:text-amber-100 group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors truncate">
               THE SHUTTLE GAMES
             </span>
           </button>
@@ -176,7 +176,7 @@ export const HeaderV2: React.FC<HeaderV2Props> = ({
               <button
                 type="button"
                 onClick={currentPlayer ? (onOpenCurrentProfile || onOpenPlayerModal) : onOpenPlayerModal}
-                className="text-xs font-medium text-stone-900 dark:text-neutral-100 hover:text-amber-700 dark:hover:text-amber-200 max-w-[68px] sm:max-w-[130px] truncate transition-colors"
+                className="text-xs sm:text-sm font-semibold text-stone-900 dark:text-neutral-100 hover:text-amber-700 dark:hover:text-amber-200 max-w-[88px] sm:max-w-[140px] truncate transition-colors"
               >
                 {currentPlayer ? currentPlayer.name : 'Sign In'}
               </button>
@@ -193,47 +193,47 @@ export const HeaderV2: React.FC<HeaderV2Props> = ({
         <div
           className={`grid ${
             gamemakerAuth.isAuthorized ? 'grid-cols-4' : 'grid-cols-3'
-          } h-14 items-center`}
+          } h-16 items-center`}
         >
           <button
             type="button"
             onClick={() => setActiveTab('queue')}
-            className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors relative ${
+            className={`h-full flex flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors relative ${
               activeTab === 'queue'
                 ? 'text-amber-700 dark:text-amber-300 font-semibold'
                 : 'text-stone-500 dark:text-neutral-400'
             }`}
           >
-            <Flame className="w-4 h-4" />
+            <Flame className="w-5 h-5" />
             <span>Reaping</span>
             {pendingKudosCount > 0 && (
-              <span className="text-[9px] font-mono text-amber-600 dark:text-amber-400 absolute top-1 right-4">!</span>
+              <span className="text-[11px] font-mono text-amber-600 dark:text-amber-400 font-bold absolute top-1 right-4">!</span>
             )}
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('victors')}
-            className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+            className={`h-full flex flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors ${
               activeTab === 'victors'
                 ? 'text-amber-700 dark:text-amber-300 font-semibold'
                 : 'text-stone-500 dark:text-neutral-400'
             }`}
           >
-            <Trophy className="w-4 h-4" />
+            <Trophy className="w-5 h-5" />
             <span>Victors</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('mygames')}
-            className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+            className={`h-full flex flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors ${
               activeTab === 'mygames'
                 ? 'text-amber-700 dark:text-amber-300 font-semibold'
                 : 'text-stone-500 dark:text-neutral-400'
             }`}
           >
-            <BarChart3 className="w-4 h-4" />
+            <BarChart3 className="w-5 h-5" />
             <span>My Games</span>
           </button>
 
@@ -241,13 +241,13 @@ export const HeaderV2: React.FC<HeaderV2Props> = ({
             <button
               type="button"
               onClick={() => setActiveTab('gamemaker')}
-              className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+              className={`h-full flex flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors ${
                 activeTab === 'gamemaker'
                   ? 'text-amber-700 dark:text-amber-300 font-semibold'
                   : 'text-stone-500 dark:text-neutral-400'
               }`}
             >
-              <Shield className="w-4 h-4" />
+              <Shield className="w-5 h-5" />
               <span>Console</span>
             </button>
           )}

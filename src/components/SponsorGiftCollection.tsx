@@ -30,12 +30,12 @@ export const SponsorGiftCollection: React.FC<SponsorGiftCollectionProps> = ({
         <h3 className="font-cinzel text-lg font-bold text-stone-900 dark:text-amber-100 mb-1">
           No Tribute Selected
         </h3>
-        <p className="text-xs text-stone-600 dark:text-neutral-400 mb-6">
+        <p className="text-sm text-stone-600 dark:text-neutral-400 mb-6">
           Please select or register your tribute profile to inspect your received Sponsor's Gifts.
         </p>
         <button
           onClick={onOpenPlayerModal}
-          className="px-5 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 text-black font-cinzel font-bold text-xs rounded-xl shadow-lg hover:brightness-110 active:scale-95 transition-all"
+          className="min-h-[44px] px-5 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 text-black font-sans font-bold text-sm rounded-xl shadow-lg hover:brightness-110 active:scale-95 transition-all"
         >
           Select Tribute Profile
         </button>
@@ -100,12 +100,12 @@ export const SponsorGiftCollection: React.FC<SponsorGiftCollectionProps> = ({
           <h2 className="font-cinzel text-2xl md:text-3xl font-extrabold text-stone-900 dark:text-amber-100 mt-1">
             Sponsor's Gift Collection
           </h2>
-          <p className="text-xs text-stone-600 dark:text-neutral-300 mt-1 max-w-xl">
+          <p className="text-sm text-stone-600 dark:text-neutral-300 mt-1 max-w-xl">
             Tokens of esteem and admiration bestowed by teammates and adversaries after each arena
             battle. Only received gifts are displayed, ordered from highest acclaim.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 mt-4 text-xs font-mono">
+          <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 mt-4 text-xs font-mono">
             <span className="px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-500/10 border border-amber-400 dark:border-amber-500/30 text-amber-900 dark:text-amber-300 font-bold tabular-nums">
               {totalAllGifts} Total Gifts Received
             </span>
@@ -120,7 +120,7 @@ export const SponsorGiftCollection: React.FC<SponsorGiftCollectionProps> = ({
 
         <button
           onClick={onOpenPlayerModal}
-          className="text-xs text-amber-700 dark:text-amber-400 hover:text-amber-900 dark:hover:text-amber-300 underline underline-offset-4 self-center md:self-start shrink-0 font-medium"
+          className="text-xs sm:text-sm text-amber-700 dark:text-amber-400 hover:text-amber-900 dark:hover:text-amber-300 underline underline-offset-4 self-center md:self-start shrink-0 font-medium"
         >
           Viewing: {currentPlayer.name} ({currentPlayer.district})
         </button>
@@ -129,10 +129,10 @@ export const SponsorGiftCollection: React.FC<SponsorGiftCollectionProps> = ({
       {/* Filter and Search Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         {/* Segmented Filter */}
-        <div className="flex items-center gap-1 p-1 bg-stone-200/80 dark:bg-[#151722] border border-stone-300 dark:border-neutral-800 rounded-xl overflow-x-auto">
+        <div className="flex items-center gap-1 p-1 bg-stone-200/80 dark:bg-[#151722] border border-stone-300 dark:border-neutral-800 rounded-xl overflow-x-auto no-scrollbar">
           <button
             onClick={() => setFilterType('all')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition-colors ${
+            className={`min-h-[40px] px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors ${
               filterType === 'all'
                 ? 'bg-amber-500 text-black font-semibold shadow-sm'
                 : 'text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white'
@@ -142,7 +142,7 @@ export const SponsorGiftCollection: React.FC<SponsorGiftCollectionProps> = ({
           </button>
           <button
             onClick={() => setFilterType('technical')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition-colors ${
+            className={`min-h-[40px] px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors ${
               filterType === 'technical'
                 ? 'bg-amber-500 text-black font-semibold shadow-sm'
                 : 'text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white'
@@ -152,7 +152,7 @@ export const SponsorGiftCollection: React.FC<SponsorGiftCollectionProps> = ({
           </button>
           <button
             onClick={() => setFilterType('character')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition-colors ${
+            className={`min-h-[40px] px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors ${
               filterType === 'character'
                 ? 'bg-amber-500 text-black font-semibold shadow-sm'
                 : 'text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white'
@@ -164,13 +164,13 @@ export const SponsorGiftCollection: React.FC<SponsorGiftCollectionProps> = ({
 
         {/* Search */}
         <div className="relative max-w-xs w-full">
-          <Search className="w-3.5 h-3.5 text-stone-400 dark:text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-stone-400 dark:text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search received gifts..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3.5 py-1.5 bg-white dark:bg-[#151722] border border-stone-300 dark:border-neutral-800 rounded-xl text-xs text-stone-900 dark:text-neutral-200 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+            className="w-full min-h-[44px] pl-9 pr-3.5 py-2 bg-white dark:bg-[#151722] border border-stone-300 dark:border-neutral-800 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-200 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
           />
         </div>
       </div>
@@ -184,7 +184,7 @@ export const SponsorGiftCollection: React.FC<SponsorGiftCollectionProps> = ({
               ? "No Sponsor's Gifts Received Yet"
               : 'No matching gifts found'}
           </h4>
-          <p className="text-xs text-stone-600 dark:text-neutral-400 max-w-md mx-auto">
+          <p className="text-sm text-stone-600 dark:text-neutral-400 max-w-md mx-auto">
             {allReceivedGifts.length === 0
               ? 'Tributes receive Sponsor Gifts from allies and opponents after concluding an arena match. Enter The Reaping to earn your first accolade!'
               : 'Try clearing your search query or switching category filters.'}
@@ -223,7 +223,7 @@ export const SponsorGiftCollection: React.FC<SponsorGiftCollectionProps> = ({
                 >
                   <div className="flex items-center justify-between mb-3">
                     <span
-                      className={`text-[10px] font-mono uppercase tracking-widest px-1.5 py-0.5 rounded ${
+                      className={`text-xs font-mono uppercase tracking-wider px-1.5 py-0.5 rounded ${
                         isTop
                           ? 'bg-amber-500 text-black font-extrabold'
                           : isTop3
@@ -239,18 +239,18 @@ export const SponsorGiftCollection: React.FC<SponsorGiftCollectionProps> = ({
                   </div>
 
                   <div>
-                    <h4 className="text-sm font-bold text-stone-900 dark:text-neutral-100 truncate">{gift.name}</h4>
+                    <h4 className="text-sm sm:text-base font-bold text-stone-900 dark:text-neutral-100 truncate">{gift.name}</h4>
                     <div className="flex items-center gap-1.5 mt-1">
                       {isTech ? (
-                        <Shield className="w-3 h-3 text-amber-700 dark:text-amber-400/80 shrink-0" />
+                        <Shield className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400/80 shrink-0" />
                       ) : (
-                        <Award className="w-3 h-3 text-amber-700 dark:text-amber-400/80 shrink-0" />
+                        <Award className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400/80 shrink-0" />
                       )}
-                      <span className="text-[10px] text-stone-600 dark:text-neutral-400 font-mono truncate">
+                      <span className="text-xs text-stone-600 dark:text-neutral-400 font-mono truncate">
                         {isTech ? 'Technical Skill' : 'Character & Sport'}
                       </span>
                     </div>
-                    <span className="text-[10px] text-amber-700 dark:text-amber-400/80 block mt-1.5 font-mono">
+                    <span className="text-xs text-amber-700 dark:text-amber-400/80 block mt-1.5 font-mono">
                       {gift.count} {gift.count === 1 ? 'gift received' : 'gifts received'}
                     </span>
                   </div>

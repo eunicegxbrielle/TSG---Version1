@@ -74,7 +74,7 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
         <button
           type="button"
           onClick={onOpenPlayerModal}
-          className="w-full min-h-[48px] px-6 py-3 bg-amber-400 hover:bg-amber-300 text-black font-cinzel font-bold text-sm rounded-2xl transition-colors"
+          className="w-full min-h-[48px] px-6 py-3 bg-amber-400 hover:bg-amber-300 text-black font-sans font-bold text-sm rounded-2xl transition-colors"
         >
           Select or Register Tribute
         </button>
@@ -131,8 +131,8 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
       <section className="space-y-4 sm:space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
           <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs text-stone-600 dark:text-neutral-400">
-              <span className="text-amber-700 dark:text-amber-400 font-medium truncate max-w-[160px] sm:max-w-none">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-stone-600 dark:text-neutral-400">
+              <span className="text-amber-700 dark:text-amber-400 font-medium truncate max-w-[180px] sm:max-w-none">
                 {activeSessionName}
               </span>
               <span aria-hidden="true">·</span>
@@ -158,12 +158,12 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
           <button
             type="button"
             onClick={() => onViewProfile(currentPlayer)}
-            className="flex items-center gap-3 px-3 py-2 rounded-2xl bg-white dark:bg-[#11131a] border border-stone-200 dark:border-white/[0.07] hover:border-amber-500/60 dark:hover:border-amber-500/40 transition-colors text-left self-start sm:self-auto min-h-[48px] shadow-xs dark:shadow-none"
+            className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-white dark:bg-[#11131a] border border-stone-200 dark:border-white/[0.07] hover:border-amber-500/60 dark:hover:border-amber-500/40 transition-colors text-left self-start sm:self-auto min-h-[48px] shadow-xs dark:shadow-none"
           >
             <TributeAvatar name={currentPlayer.name} avatarUrl={currentPlayer.avatarUrl} size="sm" />
-            <div className="text-xs min-w-0">
-              <div className="font-semibold text-stone-900 dark:text-neutral-100 truncate">{currentPlayer.name}</div>
-              <div className="text-stone-600 dark:text-neutral-400 truncate">
+            <div className="min-w-0">
+              <div className="text-sm font-semibold text-stone-900 dark:text-neutral-100 truncate">{currentPlayer.name}</div>
+              <div className="text-xs text-stone-600 dark:text-neutral-400 truncate">
                 {currentPlayer.category} · {currentPlayer.district}
               </div>
             </div>
@@ -184,7 +184,7 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
                 <h2 className="font-cinzel text-lg sm:text-xl font-bold text-stone-900 dark:text-white">
                   Get Ready, Tribute! You Are Next into the Arena.
                 </h2>
-                <p className="text-xs text-stone-700 dark:text-neutral-300">
+                <p className="text-sm text-stone-700 dark:text-neutral-300">
                   Teammate: <strong className="text-amber-800 dark:text-amber-200">{preReadyInfo.teammate?.name}</strong>{' '}
                   · Opponents:{' '}
                   <strong className="text-stone-900 dark:text-neutral-100">
@@ -196,7 +196,7 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
               <button
                 type="button"
                 onClick={() => announcePreReadyAlert(preReadyInfo.targetCourtId)}
-                className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-semibold text-xs inline-flex items-center justify-center gap-2 shrink-0 transition-colors"
+                className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-semibold text-sm inline-flex items-center justify-center gap-2 shrink-0 transition-colors"
               >
                 <Volume2 className="w-4 h-4" />
                 Voice &amp; Vibrate Alert
@@ -211,18 +211,18 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
               <div className="w-10 h-10 rounded-xl bg-amber-400 text-black flex items-center justify-center shrink-0">
                 <Swords className="w-5 h-5" />
               </div>
-              <div className="min-w-0 space-y-0.5">
+              <div className="min-w-0 space-y-1">
                 <div className="text-xs text-amber-700 dark:text-amber-400 font-mono uppercase tracking-wider font-bold">
                   Arena Assignment · {activeMatch.courtName}
                 </div>
-                <div className="font-cinzel text-base sm:text-lg font-bold text-stone-900 dark:text-white truncate">
+                <div className="font-cinzel text-base sm:text-lg font-bold text-stone-900 dark:text-white">
                   Tribute, please go to {activeMatch.courtName}.
                 </div>
-                <div className="text-xs text-stone-600 dark:text-neutral-400">
+                <div className="text-sm text-stone-600 dark:text-neutral-400">
                   {activeMatch.team1.player1.name} &amp; {activeMatch.team1.player2?.name} vs{' '}
                   {activeMatch.team2.player1.name} &amp; {activeMatch.team2.player2?.name}
                 </div>
-                <div className="font-cinzel text-xs font-bold italic text-amber-800 dark:text-amber-300 pt-0.5">
+                <div className="text-sm font-medium italic text-amber-800 dark:text-amber-300 pt-0.5">
                   &ldquo;May the shots be ever on your favor.&rdquo;
                 </div>
               </div>
@@ -231,7 +231,7 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
             <button
               type="button"
               onClick={() => announceArenaAssignmentAlert(activeMatch.courtName)}
-              className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-semibold text-xs inline-flex items-center justify-center gap-2 shrink-0 transition-colors"
+              className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-semibold text-sm inline-flex items-center justify-center gap-2 shrink-0 transition-colors"
             >
               <Volume2 className="w-4 h-4" />
               Arena Announcer
@@ -248,7 +248,7 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
               <div className="font-cinzel text-lg font-bold text-stone-900 dark:text-amber-100">
                 Bestow Sponsor's Gifts to Re-Enter Queue
               </div>
-              <p className="text-xs text-stone-700 dark:text-neutral-300">
+              <p className="text-sm text-stone-700 dark:text-neutral-300">
                 Technical Skill is required; Character is optional. Submitting automatically joins you back into The Reaping.
               </p>
             </div>
@@ -264,7 +264,7 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
               <button
                 type="button"
                 onClick={onOpenKudosModal}
-                className="flex-1 sm:flex-none min-h-[44px] px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-cinzel font-bold text-xs transition-colors"
+                className="flex-1 sm:flex-none min-h-[44px] px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-sans font-bold text-sm transition-colors"
               >
                 Bestow Gifts Now
               </button>
@@ -298,9 +298,9 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
                 <button
                   type="button"
                   onClick={handleLeaveQueue}
-                  className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-stone-300 dark:border-white/[0.08] text-xs font-medium text-stone-700 dark:text-neutral-300 inline-flex items-center justify-center gap-2 transition-colors"
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-stone-300 dark:border-white/[0.08] text-sm font-medium text-stone-700 dark:text-neutral-300 inline-flex items-center justify-center gap-2 transition-colors"
                 >
-                  <LogOut className="w-3.5 h-3.5" />
+                  <LogOut className="w-4 h-4" />
                   Leave Queue
                 </button>
               </div>
@@ -311,7 +311,7 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
                     <h2 className="font-cinzel text-lg sm:text-xl font-bold text-stone-900 dark:text-amber-100">
                       Step Forward into The Reaping
                     </h2>
-                    <p className="text-xs text-stone-600 dark:text-neutral-400 mt-0.5">
+                    <p className="text-sm text-stone-600 dark:text-neutral-400 mt-0.5">
                       Choose your playing tier and enter the live doubles queue.
                     </p>
                   </div>
@@ -325,7 +325,7 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
                           key={cat}
                           type="button"
                           onClick={() => setSelectedCategory(cat)}
-                          className={`min-h-[42px] px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 transition-colors border ${
+                          className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-colors border ${
                             active
                               ? 'bg-amber-400 text-black border-amber-400 font-semibold'
                               : 'bg-stone-50 dark:bg-[#090a0d] text-stone-700 dark:text-neutral-300 border-stone-200 dark:border-white/[0.07] hover:border-amber-500/60 dark:hover:border-amber-500/40'
@@ -342,7 +342,7 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
                   type="button"
                   onClick={handleJoinQueue}
                   disabled={isReapingClosed || isArenaFull}
-                  className={`w-full lg:w-auto min-h-[48px] px-7 py-3 rounded-2xl font-cinzel font-bold text-sm inline-flex items-center justify-center gap-2.5 shrink-0 transition-all active:scale-[0.98] ${
+                  className={`w-full lg:w-auto min-h-[48px] px-7 py-3 rounded-2xl font-sans font-bold text-base sm:text-sm inline-flex items-center justify-center gap-2.5 shrink-0 transition-all active:scale-[0.98] ${
                     isReapingClosed || isArenaFull
                       ? 'bg-stone-200 dark:bg-neutral-800 text-stone-500 dark:text-neutral-500 cursor-not-allowed'
                       : 'bg-amber-400 hover:bg-amber-300 text-black shadow-lg shadow-amber-900/15 dark:shadow-amber-950/30'
@@ -416,10 +416,10 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
                           >
                             <TributeAvatar name={pl.name} avatarUrl={avatar} size="sm" />
                             <div className="min-w-0">
-                              <div className="text-xs sm:text-sm font-medium text-stone-900 dark:text-neutral-100 group-hover:text-amber-700 dark:group-hover:text-amber-300 truncate transition-colors">
+                              <div className="text-sm font-medium text-stone-900 dark:text-neutral-100 group-hover:text-amber-700 dark:group-hover:text-amber-300 truncate transition-colors">
                                 {pl.name}
                               </div>
-                              <div className="text-[11px] text-stone-500 dark:text-neutral-500 truncate">
+                              <div className="text-xs text-stone-500 dark:text-neutral-500 truncate">
                                 {pl.district}
                               </div>
                             </div>
@@ -431,7 +431,7 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
                     {/* VS Separator */}
                     <div className="sm:col-span-1 text-center flex items-center justify-center gap-2">
                       <span className="flex-1 h-px bg-stone-200 dark:bg-white/[0.06] sm:hidden" />
-                      <span className="font-cinzel text-[11px] font-bold text-amber-700 dark:text-amber-500/80 shrink-0">
+                      <span className="font-cinzel text-xs font-bold text-amber-700 dark:text-amber-500/80 shrink-0">
                         vs
                       </span>
                       <span className="flex-1 h-px bg-stone-200 dark:bg-white/[0.06] sm:hidden" />
@@ -452,10 +452,10 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
                           >
                             <TributeAvatar name={pl.name} avatarUrl={avatar} size="sm" />
                             <div className="min-w-0">
-                              <div className="text-xs sm:text-sm font-medium text-stone-900 dark:text-neutral-100 group-hover:text-amber-700 dark:group-hover:text-amber-300 truncate transition-colors">
+                              <div className="text-sm font-medium text-stone-900 dark:text-neutral-100 group-hover:text-amber-700 dark:group-hover:text-amber-300 truncate transition-colors">
                                 {pl.name}
                               </div>
-                              <div className="text-[11px] text-stone-500 dark:text-neutral-500 truncate">
+                              <div className="text-xs text-stone-500 dark:text-neutral-500 truncate">
                                 {pl.district}
                               </div>
                             </div>
@@ -465,7 +465,7 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
                     </div>
                   </div>
                 ) : (
-                  <div className="py-5 border-t border-stone-200 dark:border-white/[0.06] text-center text-xs text-stone-500 dark:text-neutral-500">
+                  <div className="py-5 border-t border-stone-200 dark:border-white/[0.06] text-center text-sm text-stone-500 dark:text-neutral-500">
                     Arena clear for the next Doubles match.
                   </div>
                 )}
@@ -487,7 +487,7 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
         </div>
 
         {queue.length === 0 ? (
-          <div className="p-8 rounded-2xl bg-white dark:bg-[#11131a] border border-stone-200 dark:border-white/[0.07] text-center text-xs text-stone-600 dark:text-neutral-400">
+          <div className="p-8 rounded-2xl bg-white dark:bg-[#11131a] border border-stone-200 dark:border-white/[0.07] text-center text-sm text-stone-600 dark:text-neutral-400">
             The Reaping queue is empty. Tap &ldquo;Enter the Reaping&rdquo; above to step forward.
           </div>
         ) : (
@@ -512,7 +512,7 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
                   key={entry.id}
                   type="button"
                   onClick={() => foundPlayer && onViewProfile(foundPlayer)}
-                  className={`w-full min-h-[60px] px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors ${
+                  className={`w-full min-h-[64px] px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors ${
                     isMe
                       ? 'bg-amber-50 hover:bg-amber-100/70 dark:bg-amber-500/[0.07] dark:hover:bg-amber-500/[0.11]'
                       : 'hover:bg-stone-50 dark:hover:bg-white/[0.03]'
@@ -520,7 +520,7 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
-                      className={`w-6 text-xs font-mono tabular-nums font-semibold shrink-0 ${
+                      className={`w-7 text-xs font-mono tabular-nums font-semibold shrink-0 ${
                         isPreReady || isTop4 ? 'text-amber-700 dark:text-amber-400' : 'text-stone-500 dark:text-neutral-500'
                       }`}
                     >
@@ -535,7 +535,7 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
                           {entry.playerName}
                         </span>
                         {isMe && (
-                          <span className="text-[10px] font-mono font-bold text-amber-700 dark:text-amber-400">
+                          <span className="text-xs font-mono font-bold text-amber-700 dark:text-amber-400">
                             (You)
                           </span>
                         )}
@@ -559,7 +559,7 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
                       >
                         {isPreReady ? 'On Deck' : isTop4 ? 'Next' : 'Waiting'}
                       </div>
-                      <div className="text-[11px] font-mono tabular-nums text-stone-500 dark:text-neutral-500">
+                      <div className="text-xs font-mono tabular-nums text-stone-500 dark:text-neutral-500">
                         {isPreReady ? 'Ready' : isTop4 ? '1–3m' : `~${waitTime}m`}
                       </div>
                     </div>

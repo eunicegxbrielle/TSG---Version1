@@ -104,7 +104,7 @@ export const GamemakerAuthModal: React.FC<GamemakerAuthModalProps> = ({
               <h4 className="font-cinzel text-lg font-bold text-stone-900 dark:text-white">
                 Authorized as {gamemakerAuth.gamemakerName}
               </h4>
-              <p className="text-xs text-stone-600 dark:text-neutral-400 mt-1">
+              <p className="text-sm text-stone-600 dark:text-neutral-400 mt-1">
                 You have active organizer privileges to oversee Arena matchmaking, enter scores, and
                 open/close The Reaping.
               </p>
@@ -114,7 +114,7 @@ export const GamemakerAuthModal: React.FC<GamemakerAuthModalProps> = ({
               <button
                 type="button"
                 onClick={handleClose}
-                className="min-h-[42px] px-4 py-2 text-xs font-semibold bg-stone-100 dark:bg-neutral-800 text-stone-800 dark:text-neutral-200 hover:bg-stone-200 dark:hover:bg-neutral-700 rounded-lg transition-colors"
+                className="min-h-[44px] px-4 py-2 text-sm font-semibold bg-stone-100 dark:bg-neutral-800 text-stone-800 dark:text-neutral-200 hover:bg-stone-200 dark:hover:bg-neutral-700 rounded-lg transition-colors"
               >
                 Close
               </button>
@@ -124,23 +124,23 @@ export const GamemakerAuthModal: React.FC<GamemakerAuthModalProps> = ({
                   onLogout();
                   handleClose();
                 }}
-                className="min-h-[42px] px-4 py-2 text-xs font-semibold bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-800/60 hover:bg-red-100 dark:hover:bg-red-900/60 rounded-lg transition-colors flex items-center justify-center gap-1.5"
+                className="min-h-[44px] px-4 py-2 text-sm font-semibold bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-800/60 hover:bg-red-100 dark:hover:bg-red-900/60 rounded-lg transition-colors flex items-center justify-center gap-1.5"
               >
-                <LogOut className="w-3.5 h-3.5" />
+                <LogOut className="w-4 h-4" />
                 Exit Gamemaker Mode
               </button>
             </div>
           </div>
         ) : (
           <div className="space-y-5">
-            <p className="text-xs text-stone-600 dark:text-neutral-300 leading-relaxed">
+            <p className="text-sm text-stone-600 dark:text-neutral-300 leading-relaxed">
               The Gamemakers Console is restricted to authorized organizers. Select your organizer
               profile and enter your passcode to continue.
             </p>
 
             {/* Quick Organizer Presets */}
             <div className="space-y-2.5">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-stone-600 dark:text-neutral-400 block">
+              <span className="text-xs font-mono uppercase tracking-wider text-stone-600 dark:text-neutral-400 block">
                 Quick Organizer Presets:
               </span>
               <div className="grid grid-cols-3 gap-2">
@@ -151,13 +151,13 @@ export const GamemakerAuthModal: React.FC<GamemakerAuthModalProps> = ({
                       key={organizer}
                       type="button"
                       onClick={() => handleSelectOrganizer(organizer)}
-                      className={`min-h-[44px] px-3 py-2 text-xs font-semibold rounded-xl border transition-all flex items-center justify-center gap-1.5 ${
+                      className={`min-h-[46px] px-3 py-2 text-sm font-semibold rounded-xl border transition-all flex items-center justify-center gap-1.5 ${
                         isSelected
                           ? 'bg-amber-400 text-black border-amber-500 shadow-md font-bold'
                           : 'bg-stone-100 dark:bg-neutral-800 hover:bg-stone-200 dark:hover:bg-neutral-700 text-amber-800 dark:text-amber-300 border-stone-300 dark:border-amber-900/50'
                       }`}
                     >
-                      {isSelected && <UserCheck className="w-3.5 h-3.5 shrink-0" />}
+                      {isSelected && <UserCheck className="w-4 h-4 shrink-0" />}
                       <span>{organizer}</span>
                     </button>
                   );
@@ -171,12 +171,12 @@ export const GamemakerAuthModal: React.FC<GamemakerAuthModalProps> = ({
                 <div>
                   <label
                     htmlFor="gamemaker-passcode-input"
-                    className="block text-[11px] font-mono uppercase tracking-wider text-stone-700 dark:text-neutral-300 mb-1.5"
+                    className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1.5"
                   >
                     Passcode for {selectedOrganizer}
                   </label>
                   <div className="relative">
-                    <Lock className="w-3.5 h-3.5 text-stone-400 dark:text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Lock className="w-4 h-4 text-stone-400 dark:text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       ref={passcodeInputRef}
                       id="gamemaker-passcode-input"
@@ -189,13 +189,13 @@ export const GamemakerAuthModal: React.FC<GamemakerAuthModalProps> = ({
                         setError(null);
                       }}
                       placeholder="Enter passcode"
-                      className="w-full min-h-[44px] pl-9 pr-3.5 py-2 bg-stone-50 dark:bg-[#171a25] border border-stone-300 dark:border-neutral-700 rounded-xl text-sm tracking-widest text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                      className="w-full min-h-[46px] pl-10 pr-3.5 py-2.5 bg-stone-50 dark:bg-[#171a25] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm tracking-widest text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
                     />
                   </div>
                 </div>
 
                 {error && (
-                  <div className="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/60 text-xs text-red-700 dark:text-red-200 flex items-center gap-2">
+                  <div className="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/60 text-sm text-red-700 dark:text-red-200 flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
                     <span>{error}</span>
                   </div>
@@ -203,7 +203,7 @@ export const GamemakerAuthModal: React.FC<GamemakerAuthModalProps> = ({
 
                 <button
                   type="submit"
-                  className="w-full min-h-[44px] py-2.5 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-cinzel font-bold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-95"
+                  className="w-full min-h-[46px] py-2.5 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-bold text-sm tracking-wide rounded-xl shadow-md transition-all active:scale-95"
                 >
                   Verify Passcode & Enter Console
                 </button>

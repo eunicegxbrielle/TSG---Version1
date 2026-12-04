@@ -147,22 +147,22 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
                 size="lg"
               />
               <div className="min-w-0 flex-1">
-                <div className="text-base font-bold font-cinzel text-stone-900 dark:text-amber-100 truncate">
+                <div className="text-lg font-bold font-cinzel text-stone-900 dark:text-amber-100 truncate">
                   {currentPlayer.name}
                 </div>
                 {currentPlayer.username && (
-                  <div className="text-xs font-mono text-amber-700 dark:text-amber-400 truncate">
+                  <div className="text-xs sm:text-sm font-mono text-amber-700 dark:text-amber-400 truncate">
                     @{currentPlayer.username}
                   </div>
                 )}
-                <div className="text-xs text-stone-500 dark:text-neutral-400 mt-1">
+                <div className="text-xs sm:text-sm text-stone-500 dark:text-neutral-400 mt-1">
                   {currentPlayer.category} · {CATEGORY_TO_DISTRICT[currentPlayer.category] || currentPlayer.district}
                 </div>
               </div>
             </div>
 
             {currentPlayer.bio && (
-              <p className="text-xs sm:text-sm text-stone-600 dark:text-neutral-300 leading-relaxed px-1">
+              <p className="text-sm text-stone-600 dark:text-neutral-300 leading-relaxed px-1">
                 {currentPlayer.bio}
               </p>
             )}
@@ -175,7 +175,7 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
                     onClose();
                     onViewProfile(currentPlayer);
                   }}
-                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-cinzel font-bold text-xs uppercase tracking-wider shadow-md inline-flex items-center justify-center gap-2 transition-all active:scale-95"
+                  className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-bold text-sm tracking-wide shadow-md inline-flex items-center justify-center gap-2 transition-all active:scale-95"
                 >
                   <UserIcon className="w-4 h-4" />
                   View &amp; Edit Full Profile
@@ -188,7 +188,7 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
                     onClose();
                     onSignOut();
                   }}
-                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 border border-red-300 dark:border-red-800/60 text-red-700 dark:text-red-300 font-semibold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-colors"
+                  className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 border border-red-300 dark:border-red-800/60 text-red-700 dark:text-red-300 font-semibold text-sm tracking-wide inline-flex items-center justify-center gap-2 transition-colors"
                 >
                   <LogOut className="w-4 h-4" />
                   Sign Out
@@ -206,7 +206,7 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
                   setMode('signin');
                   setFormError(null);
                 }}
-                className={`flex-1 min-h-[44px] py-3 px-2 text-xs font-semibold tracking-wider uppercase transition-colors border-b-2 ${
+                className={`flex-1 min-h-[46px] py-3 px-2 text-sm font-semibold tracking-wide transition-colors border-b-2 ${
                   mode === 'signin'
                     ? 'border-amber-500 text-amber-800 dark:text-amber-300 bg-amber-500/10 dark:bg-amber-500/5'
                     : 'border-transparent text-stone-500 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200'
@@ -220,7 +220,7 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
                   setMode('signup');
                   setFormError(null);
                 }}
-                className={`flex-1 min-h-[44px] py-3 px-2 text-xs font-semibold tracking-wider uppercase transition-colors border-b-2 ${
+                className={`flex-1 min-h-[46px] py-3 px-2 text-sm font-semibold tracking-wide transition-colors border-b-2 ${
                   mode === 'signup'
                     ? 'border-amber-500 text-amber-800 dark:text-amber-300 bg-amber-500/10 dark:bg-amber-500/5'
                     : 'border-transparent text-stone-500 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200'
@@ -236,7 +236,7 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
               <div>
                 <label
                   htmlFor="modal-signin-username"
-                  className="block text-xs font-medium text-stone-700 dark:text-neutral-300 mb-1.5"
+                  className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1.5"
                 >
                   Tribute Username
                 </label>
@@ -251,14 +251,14 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
                     setFormError(null);
                   }}
                   placeholder="Enter your tribute username"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors"
+                  className="w-full min-h-[46px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="modal-signin-password"
-                  className="block text-xs font-medium text-stone-700 dark:text-neutral-300 mb-1.5"
+                  className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1.5"
                 >
                   Password
                 </label>
@@ -274,13 +274,13 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
                       setFormError(null);
                     }}
                     placeholder="Enter your password"
-                    className="w-full min-h-[44px] pl-3.5 pr-11 py-2.5 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors"
+                    className="w-full min-h-[46px] pl-3.5 pr-11 py-2.5 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors"
                   />
                   <button
                     type="button"
                     onClick={() => setShowSignInPassword((v) => !v)}
                     aria-label={showSignInPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center text-stone-500 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200 rounded-lg"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center text-stone-500 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200 rounded-lg"
                   >
                     {showSignInPassword ? (
                       <EyeOff className="w-4 h-4" />
@@ -292,7 +292,7 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
               </div>
 
               {formError && (
-                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/60 text-xs text-red-700 dark:text-red-200 flex items-center gap-2">
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/60 text-sm text-red-700 dark:text-red-200 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
                   <span>{formError}</span>
                 </div>
@@ -300,7 +300,7 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
 
               <button
                 type="submit"
-                className="w-full min-h-[46px] px-5 py-2.5 text-xs font-bold font-cinzel uppercase tracking-wider text-black bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 rounded-xl shadow-md inline-flex items-center justify-center gap-2 transition-all active:scale-95"
+                className="w-full min-h-[48px] px-5 py-3 text-sm font-bold tracking-wide text-black bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 rounded-xl shadow-md inline-flex items-center justify-center gap-2 transition-all active:scale-95"
               >
                 <span>Sign In</span>
                 <ArrowRight className="w-4 h-4" />
@@ -311,7 +311,7 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
                   <button
                     type="button"
                     onClick={onSignOut}
-                    className="inline-flex items-center gap-1.5 text-xs text-red-700 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 font-medium"
+                    className="inline-flex items-center gap-1.5 text-sm text-red-700 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 font-medium"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     Sign Out to Landing Page
@@ -376,7 +376,7 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
               <div>
                 <label
                   htmlFor="modal-signup-name"
-                  className="block text-xs font-medium text-stone-700 dark:text-neutral-300 mb-1"
+                  className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1"
                 >
                   Tribute Name
                 </label>
@@ -390,14 +390,14 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
                     setFormError(null);
                   }}
                   placeholder="Enter your full name"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors"
+                  className="w-full min-h-[46px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="modal-signup-username"
-                  className="block text-xs font-medium text-stone-700 dark:text-neutral-300 mb-1"
+                  className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1"
                 >
                   Tribute Username
                 </label>
@@ -412,14 +412,14 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
                     setFormError(null);
                   }}
                   placeholder="e.g., katniss12"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors"
+                  className="w-full min-h-[46px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="modal-signup-category"
-                  className="block text-xs font-medium text-stone-700 dark:text-neutral-300 mb-1"
+                  className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1"
                 >
                   Skill Category &amp; District
                 </label>
@@ -427,7 +427,7 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
                   id="modal-signup-category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value as SkillCategory)}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-sm text-stone-900 dark:text-neutral-100 focus:outline-none focus:border-amber-500 transition-colors"
+                  className="w-full min-h-[46px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 focus:outline-none focus:border-amber-500 transition-colors"
                 >
                   {SKILL_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -440,7 +440,7 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
               <div>
                 <label
                   htmlFor="modal-signup-bio"
-                  className="block text-xs font-medium text-stone-700 dark:text-neutral-300 mb-1"
+                  className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1"
                 >
                   Short Bio (Optional)
                 </label>
@@ -451,14 +451,14 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
                   placeholder="Share your favorite shot, doubles style, or arena motto..."
-                  className="w-full px-3.5 py-2 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-xs text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors resize-none"
+                  className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors resize-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="modal-signup-password"
-                  className="block text-xs font-medium text-stone-700 dark:text-neutral-300 mb-1"
+                  className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1"
                 >
                   Password
                 </label>
@@ -475,13 +475,13 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
                       setFormError(null);
                     }}
                     placeholder="Create a password (min. 4 characters)"
-                    className="w-full min-h-[44px] pl-3.5 pr-11 py-2.5 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors"
+                    className="w-full min-h-[46px] pl-3.5 pr-11 py-2.5 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors"
                   />
                   <button
                     type="button"
                     onClick={() => setShowSignUpPassword((v) => !v)}
                     aria-label={showSignUpPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center text-stone-500 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200 rounded-lg"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center text-stone-500 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200 rounded-lg"
                   >
                     {showSignUpPassword ? (
                       <EyeOff className="w-4 h-4" />
@@ -493,7 +493,7 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
               </div>
 
               {formError && (
-                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/60 text-xs text-red-700 dark:text-red-200 flex items-center gap-2">
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/60 text-sm text-red-700 dark:text-red-200 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
                   <span>{formError}</span>
                 </div>
@@ -503,13 +503,13 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-h-[44px] px-4 py-2 text-xs font-medium text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200 rounded-xl border border-stone-200 dark:border-neutral-800 sm:border-transparent"
+                  className="min-h-[44px] px-4 py-2 text-sm font-medium text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200 rounded-xl border border-stone-200 dark:border-neutral-800 sm:border-transparent"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[44px] px-5 py-2.5 text-xs font-bold font-cinzel uppercase tracking-wider text-black bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 rounded-xl shadow-md inline-flex items-center justify-center gap-2 transition-all active:scale-95"
+                  className="min-h-[46px] px-5 py-2.5 text-sm font-bold tracking-wide text-black bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 rounded-xl shadow-md inline-flex items-center justify-center gap-2 transition-all active:scale-95"
                 >
                   <Check className="w-4 h-4" />
                   Sign Up &amp; Enter

@@ -1,9 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Upload, Pencil, Check, Flame, BarChart3, LogOut } from 'lucide-react';
+import {
+  X,
+  Upload,
+  Pencil,
+  Check,
+  Flame,
+  BarChart3,
+  LogOut,
+  Globe,
+  Lock,
+  Trophy,
+} from 'lucide-react';
 import { CATEGORY_TO_DISTRICT, Player } from '../types';
 import { TributeAvatar } from './TributeAvatar';
 import { PRESET_AVATARS, resizeImageFileToDataUrl } from '../utils/avatars';
-import { updatePlayerProfile } from '../utils/storage';
+import {
+  getPlayerPreviousSessionRanks,
+  updatePlayerProfile,
+} from '../utils/storage';
 
 interface TributeProfileModalProps {
   isOpen: boolean;
@@ -14,6 +28,21 @@ interface TributeProfileModalProps {
   onViewMyGames?: (player: Player) => void;
   onSignOut?: () => void;
 }
+
+const formatSessionDate = (isoDate: string): string => {
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return parsed.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+};
+
+const formatPointDiff = (diff: number = 0): string => {
+  if (diff > 0) return `+${diff}`;
+  return `${diff}`;
+};
 
 export const TributeProfileModal: React.FC<TributeProfileModalProps> = ({
   isOpen,
@@ -45,6 +74,19 @@ export const TributeProfileModal: React.FC<TributeProfileModalProps> = ({
 
   const district = CATEGORY_TO_DISTRICT[player.category] || player.district;
   const isMe = currentPlayerId === player.id;
+  const isPublic = player.isProfilePublic !== false;
+  const canViewFullDetails = isMe || isPublic;
+  const previousSessionRanks = canViewFullDetails
+    ? getPlayerPreviousSessionRanks(player.id)
+    : [];
+
+  const handleTogglePrivacy = () => {
+    if (!isMe) return;
+    updatePlayerProfile(player.id, {
+      isProfilePublic: !isPublic,
+    });
+    onProfileUpdated();
+  };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -99,106 +141,244 @@ export const TributeProfileModal: React.FC<TributeProfileModalProps> = ({
               className="border-4 border-white dark:border-[#12141c] ring-2 ring-amber-400/80 shadow-xl"
             />
 
-            <button
-              type="button"
-              onClick={() => setIsEditing(!isEditing)}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-stone-100 dark:bg-[#181b28] hover:bg-stone-200 dark:hover:bg-neutral-800 border border-stone-300 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-300 font-medium inline-flex items-center gap-1.5 transition-colors"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-              {isEditing ? 'Cancel Edit' : 'Edit Profile'}
-            </button>
+            {isMe && (
+              <button
+                type="button"
+                onClick={() => setIsEditing(!isEditing)}
+                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-stone-100 dark:bg-[#181b28] hover:bg-stone-200 dark:hover:bg-neutral-800 border border-stone-300 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-300 font-medium inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                {isEditing ? 'Cancel Edit' : 'Edit Profile'}
+              </button>
+            )}
           </div>
 
           {!isEditing ? (
             <div className="mt-4 space-y-4">
-              {/* Name & District */}
+              {/* Name & Identity */}
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="font-cinzel text-2xl font-black text-stone-900 dark:text-amber-100">
                     {player.name}
                   </h3>
                   {isMe && (
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500 text-black uppercase">
-                      YOU
+                    <span className="text-[10px] font-mono font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
+                      · You
                     </span>
                   )}
                 </div>
-                {player.username && (
-                  <p className="text-xs font-mono text-amber-700 dark:text-amber-400 mt-0.5">
-                    @{player.username}
-                  </p>
+
+                {canViewFullDetails ? (
+                  <>
+                    {player.username && (
+                      <p className="text-sm font-mono text-amber-700 dark:text-amber-400 mt-0.5">
+                        @{player.username}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap items-center gap-2 mt-1.5 text-sm text-stone-600 dark:text-neutral-400">
+                      <span className="font-mono font-bold text-amber-800 dark:text-amber-300">
+                        {district}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-medium">{player.category}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1 font-mono text-xs">
+                        {isPublic ? (
+                          <>
+                            <Globe className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                            <span>Public</span>
+                          </>
+                        ) : (
+                          <>
+                            <Lock className="w-3.5 h-3.5 text-stone-500 dark:text-neutral-400" />
+                            <span>Private</span>
+                          </>
+                        )}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex items-center gap-1.5 mt-1 text-sm text-stone-500 dark:text-neutral-400 font-mono">
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Private Profile</span>
+                  </div>
                 )}
-                <div className="flex items-center gap-2 mt-1.5 text-xs">
-                  <span className="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-500/40 text-amber-800 dark:text-amber-300 font-mono font-bold">
-                    {district}
-                  </span>
-                  <span className="text-stone-500 dark:text-neutral-400 font-medium">{player.category}</span>
+              </div>
+
+              {/* Privacy Toggle for Profile Owner */}
+              {isMe && (
+                <div className="p-3.5 rounded-xl bg-stone-50 dark:bg-[#0b0d14] border border-stone-200 dark:border-neutral-800/90 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-stone-900 dark:text-neutral-100 flex items-center gap-1.5">
+                      {isPublic ? (
+                        <Globe className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      ) : (
+                        <Lock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                      )}
+                      <span>
+                        Profile Visibility: {isPublic ? 'Public' : 'Private'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-stone-500 dark:text-neutral-400 mt-0.5 leading-snug">
+                      {isPublic
+                        ? 'Others can see your stats and previous session ranks.'
+                        : 'Others only see your Win Rate, Games Played, Wins & Loses.'}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isPublic}
+                    aria-label={isPublic ? 'Switch profile to Private' : 'Switch profile to Public'}
+                    onClick={handleTogglePrivacy}
+                    className={`min-h-[42px] px-3.5 py-2 rounded-lg text-sm font-semibold border shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                      isPublic
+                        ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-400 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/25'
+                        : 'bg-stone-200 dark:bg-neutral-800 border-stone-300 dark:border-neutral-700 text-stone-800 dark:text-neutral-200 hover:bg-stone-300 dark:hover:bg-neutral-700'
+                    }`}
+                  >
+                    {isPublic ? 'Public' : 'Private'}
+                  </button>
                 </div>
-              </div>
+              )}
 
-              {/* Short Bio */}
-              <div className="p-4 rounded-xl bg-stone-50 dark:bg-[#0b0d14] border border-stone-200 dark:border-neutral-800/90 space-y-1.5">
-                <span className="text-[10px] font-mono uppercase tracking-widest text-amber-700 dark:text-amber-400/90 font-bold block">
-                  Short Bio
-                </span>
-                <p className="text-xs sm:text-sm text-stone-700 dark:text-neutral-200 leading-relaxed">
-                  {player.bio?.trim()
-                    ? player.bio
-                    : `${player.category} tribute competing from ${district} in The Shuttle Games.`}
-                </p>
-              </div>
-
-              {/* Quick Record Strip */}
-              <div className="grid grid-cols-3 gap-2 text-center">
+              {/* Core Record Grid (Always visible for both Public & Private) */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
                 <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-[#0b0d14] border border-stone-200 dark:border-neutral-800">
-                  <span className="text-[10px] font-mono text-stone-500 dark:text-neutral-400 block">GAMES</span>
-                  <span className="font-cinzel text-base font-black text-stone-900 dark:text-amber-100 tabular-nums">
+                  <span className="text-xs font-mono text-amber-700 dark:text-amber-400 block">
+                    Win Rate
+                  </span>
+                  <span className="font-cinzel text-xl font-black text-amber-700 dark:text-amber-300 tabular-nums">
+                    {player.stats.winRate}%
+                  </span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-[#0b0d14] border border-stone-200 dark:border-neutral-800">
+                  <span className="text-xs font-mono text-stone-500 dark:text-neutral-400 block">
+                    Games
+                  </span>
+                  <span className="font-cinzel text-xl font-black text-stone-900 dark:text-amber-100 tabular-nums">
                     {player.stats.totalGames}
                   </span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-[#0b0d14] border border-stone-200 dark:border-neutral-800">
-                  <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400 block">WINS</span>
-                  <span className="font-cinzel text-base font-black text-emerald-700 dark:text-emerald-400 tabular-nums">
+                  <span className="text-xs font-mono text-emerald-700 dark:text-emerald-400 block">
+                    Wins
+                  </span>
+                  <span className="font-cinzel text-xl font-black text-emerald-700 dark:text-emerald-400 tabular-nums">
                     {player.stats.totalWins}
                   </span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-[#0b0d14] border border-stone-200 dark:border-neutral-800">
-                  <span className="text-[10px] font-mono text-amber-700 dark:text-amber-400 block">WIN RATE</span>
-                  <span className="font-cinzel text-base font-black text-amber-700 dark:text-amber-300 tabular-nums">
-                    {player.stats.winRate}%
+                  <span className="text-xs font-mono text-stone-500 dark:text-neutral-400 block">
+                    Loses
+                  </span>
+                  <span className="font-cinzel text-xl font-black text-stone-700 dark:text-neutral-300 tabular-nums">
+                    {player.stats.totalLoses}
                   </span>
                 </div>
               </div>
 
-              <div className="space-y-2.5">
-                {onViewMyGames && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onViewMyGames(player);
-                      onClose();
-                    }}
-                    className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-cinzel font-bold text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 transition-all active:scale-95"
-                  >
-                    <BarChart3 className="w-4 h-4" />
-                    Open Full Stats in My Games
-                  </button>
-                )}
+              {!canViewFullDetails ? (
+                <div className="p-3.5 rounded-xl bg-stone-50 dark:bg-[#0b0d14] border border-stone-200 dark:border-neutral-800 text-sm text-stone-600 dark:text-neutral-400 flex items-center gap-2.5 leading-relaxed">
+                  <Lock className="w-4 h-4 text-stone-500 dark:text-neutral-500 shrink-0" />
+                  <span>
+                    This tribute&apos;s profile is set to Private. Only Total Win Rate, Games Played, Wins, and Loses are visible.
+                  </span>
+                </div>
+              ) : (
+                <>
+                  {/* Short Bio */}
+                  <div className="p-4 rounded-xl bg-stone-50 dark:bg-[#0b0d14] border border-stone-200 dark:border-neutral-800/90 space-y-1.5">
+                    <span className="text-xs font-mono uppercase tracking-wider text-amber-700 dark:text-amber-400/90 font-bold block">
+                      Short Bio
+                    </span>
+                    <p className="text-sm text-stone-700 dark:text-neutral-200 leading-relaxed">
+                      {player.bio?.trim()
+                        ? player.bio
+                        : `${player.category} tribute competing from ${district} in The Shuttle Games.`}
+                    </p>
+                  </div>
 
-                {isMe && onSignOut && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      onSignOut();
-                    }}
-                    className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 border border-red-300 dark:border-red-800/60 text-red-700 dark:text-red-300 font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
-                  >
-                    <LogOut className="w-4 h-4" />
-                    Sign Out
-                  </button>
-                )}
-              </div>
+                  {/* Overall Rank in Previous Sessions */}
+                  <div className="p-4 rounded-xl bg-stone-50 dark:bg-[#0b0d14] border border-stone-200 dark:border-neutral-800/90 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-mono uppercase tracking-wider text-amber-700 dark:text-amber-400/90 font-bold inline-flex items-center gap-1.5">
+                        <Trophy className="w-3.5 h-3.5" />
+                        Overall Rank in Previous Sessions
+                      </span>
+                      <span className="text-xs font-mono text-stone-500 dark:text-neutral-400 tabular-nums">
+                        {previousSessionRanks.length} sessions
+                      </span>
+                    </div>
+
+                    {previousSessionRanks.length === 0 ? (
+                      <p className="text-sm text-stone-500 dark:text-neutral-500">
+                        No completed previous sessions recorded yet.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-stone-200 dark:divide-neutral-800/80">
+                        {previousSessionRanks.map((entry) => (
+                          <div
+                            key={entry.sessionId}
+                            className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-sm font-semibold text-stone-900 dark:text-neutral-100 truncate">
+                                {entry.sessionName}
+                              </div>
+                              <div className="text-xs font-mono text-stone-500 dark:text-neutral-400 tabular-nums mt-0.5">
+                                {formatSessionDate(entry.sessionDate)} · {entry.stats.totalWins}W-{entry.stats.totalLoses}L ·{' '}
+                                {entry.stats.winRate}% · {formatPointDiff(entry.stats.pointDiff)} Pt
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <span className="font-cinzel text-base font-extrabold text-amber-700 dark:text-amber-300 tabular-nums">
+                                #{entry.rank}
+                              </span>
+                              <span className="text-xs font-mono text-stone-500 dark:text-neutral-400 block tabular-nums">
+                                of {entry.totalParticipants}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+
+              {isMe && (
+                <div className="space-y-2.5">
+                  {onViewMyGames && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onViewMyGames(player);
+                        onClose();
+                      }}
+                      className="w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-bold text-sm tracking-wide shadow-lg flex items-center justify-center gap-2 transition-all active:scale-95"
+                    >
+                      <BarChart3 className="w-4 h-4" />
+                      Open Full Stats in My Games
+                    </button>
+                  )}
+
+                  {onSignOut && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onSignOut();
+                      }}
+                      className="w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 border border-red-300 dark:border-red-800/60 text-red-700 dark:text-red-300 font-semibold text-sm tracking-wide flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      Sign Out
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           ) : (
             <form onSubmit={handleSaveProfile} className="mt-4 space-y-4">
@@ -250,7 +430,7 @@ export const TributeProfileModal: React.FC<TributeProfileModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-mono uppercase tracking-wider text-stone-700 dark:text-neutral-300 font-semibold mb-1">
+                <label className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1.5">
                   Name
                 </label>
                 <input
@@ -258,12 +438,12 @@ export const TributeProfileModal: React.FC<TributeProfileModalProps> = ({
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full min-h-[42px] px-3 py-2 bg-stone-50 dark:bg-[#0b0d14] border border-stone-300 dark:border-neutral-700 rounded-lg text-xs text-stone-900 dark:text-neutral-100 focus:outline-none focus:border-amber-500"
+                  className="w-full min-h-[46px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#0b0d14] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 focus:outline-none focus:border-amber-500"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-mono uppercase tracking-wider text-stone-700 dark:text-neutral-300 font-semibold mb-1">
+                <label className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1.5">
                   Short Bio
                 </label>
                 <textarea
@@ -272,9 +452,9 @@ export const TributeProfileModal: React.FC<TributeProfileModalProps> = ({
                   value={editBio}
                   onChange={(e) => setEditBio(e.target.value)}
                   placeholder="Favorite badminton shot, playing style, or District motto..."
-                  className="w-full px-3 py-2 bg-stone-50 dark:bg-[#0b0d14] border border-stone-300 dark:border-neutral-700 rounded-lg text-xs text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 resize-none"
+                  className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-[#0b0d14] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 resize-none"
                 />
-                <span className="text-[10px] text-stone-500 dark:text-neutral-500 font-mono block text-right">
+                <span className="text-xs text-stone-500 dark:text-neutral-500 font-mono block text-right mt-1">
                   {editBio.length}/180
                 </span>
               </div>
@@ -283,15 +463,15 @@ export const TributeProfileModal: React.FC<TributeProfileModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsEditing(false)}
-                  className="min-h-[42px] px-3.5 py-2 text-xs text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white rounded-lg border border-stone-200 dark:border-neutral-800 sm:border-transparent"
+                  className="min-h-[44px] px-4 py-2 text-sm text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white rounded-xl border border-stone-200 dark:border-neutral-800 sm:border-transparent"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[44px] px-4 py-2 rounded-lg bg-gradient-to-r from-amber-400 to-amber-500 text-black font-cinzel font-bold text-xs inline-flex items-center justify-center gap-1.5 shadow-md"
+                  className="min-h-[46px] px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold text-sm inline-flex items-center justify-center gap-1.5 shadow-md"
                 >
-                  <Check className="w-3.5 h-3.5" />
+                  <Check className="w-4 h-4" />
                   Save Profile
                 </button>
               </div>

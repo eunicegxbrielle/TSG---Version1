@@ -59,6 +59,7 @@ export interface PlayerStats {
   totalWins: number;
   totalLoses: number;
   winRate: number; // percentage 0-100
+  pointDiff?: number; // cumulative points scored minus points conceded
 }
 
 export interface Player {
@@ -69,6 +70,7 @@ export interface Player {
   category: SkillCategory;
   avatarUrl?: string;
   bio?: string;
+  isProfilePublic?: boolean; // true = public (default), false = private
   avatarSeed?: string;
   stats: PlayerStats;
   sponsorGifts: Record<string, number>; // key is skill or character trait name -> count
