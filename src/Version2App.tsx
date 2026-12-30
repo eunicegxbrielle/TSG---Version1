@@ -38,6 +38,7 @@ import {
   signOutCurrentPlayer,
   resolveAndEnterSessionByCodeOrQr,
 } from './utils/storage';
+import { getCurrentManilaMonthKey, getManilaMonthKey } from './utils/ranking';
 import {
   isSoundEnabled,
   setSoundEnabled,
@@ -308,7 +309,9 @@ export const Version2App: React.FC<Version2AppProps> = ({
 
   const activeSessionId = activeSession?.id || sessions[0]?.id || 'SHUTTLE-75-QUARTER';
   const activeSessionName = activeSession?.name || 'The Shuttle Games';
-  const activeMonth = activeSession?.month || '2026-11';
+  const activeMonth = activeSession
+    ? getManilaMonthKey(activeSession.date) || activeSession.month
+    : getCurrentManilaMonthKey();
   const viewingProfilePlayer = viewingProfilePlayerId
     ? allTributes.find((t) => t.id === viewingProfilePlayerId) || null
     : null;

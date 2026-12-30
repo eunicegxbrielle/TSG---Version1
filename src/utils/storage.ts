@@ -14,9 +14,19 @@ import {
   GamemakerAuth,
   ReapingQueueStatus,
   CATEGORY_TO_DISTRICT,
+  SessionLifecycleStatus,
 } from '../types';
 import { playMockingjayWhistle } from './audio';
 import { createTributeSvgAvatar } from './avatars';
+import {
+  compareTransitiveStats,
+  computeSessionLeaderboard,
+  derivePointsFromLegacyDiff,
+  getManilaMonthKey,
+  getSessionLifecycleStatus,
+  getSessionVerifiedAttendees,
+  normalizePlayerStats,
+} from './ranking';
 
 const INITIAL_SESSIONS: QueueSession[] = [
   {
@@ -28,9 +38,11 @@ const INITIAL_SESSIONS: QueueSession[] = [
     qrCodeUrl: '',
     courtCount: 4,
     isActive: false,
-    reapingStatus: 'open',
+    status: 'completed',
+    reapingStatus: 'closed',
     totalMatchesPlayed: 12,
     tributesPresent: ['p-katniss', 'p-peeta', 'p-finnick', 'p-johanna', 'p-haymitch', 'p-cato'],
+    attendedPlayerIds: ['p-katniss', 'p-peeta', 'p-finnick', 'p-johanna', 'p-haymitch', 'p-cato'],
   },
   {
     id: 'SHUTTLE-74-S2',
@@ -41,9 +53,26 @@ const INITIAL_SESSIONS: QueueSession[] = [
     qrCodeUrl: '',
     courtCount: 4,
     isActive: false,
-    reapingStatus: 'open',
+    status: 'completed',
+    reapingStatus: 'closed',
     totalMatchesPlayed: 14,
     tributesPresent: ['p-katniss', 'p-peeta', 'p-finnick', 'p-johanna', 'p-rue', 'p-haymitch'],
+    attendedPlayerIds: ['p-katniss', 'p-peeta', 'p-finnick', 'p-johanna', 'p-rue', 'p-haymitch'],
+  },
+  {
+    id: 'SHUTTLE-74-S3',
+    code: 'SHUTTLE-74-FINALS',
+    name: 'The Shuttle Games · November Finals',
+    date: '2026-11-07T10:00:00.000Z',
+    month: '2026-11',
+    qrCodeUrl: '',
+    courtCount: 4,
+    isActive: false,
+    status: 'completed',
+    reapingStatus: 'closed',
+    totalMatchesPlayed: 10,
+    tributesPresent: ['p-katniss', 'p-peeta', 'p-finnick', 'p-johanna', 'p-haymitch'],
+    attendedPlayerIds: ['p-katniss', 'p-peeta', 'p-finnick', 'p-johanna', 'p-haymitch'],
   },
   {
     id: 'SHUTTLE-75-QUARTER',
@@ -54,9 +83,11 @@ const INITIAL_SESSIONS: QueueSession[] = [
     qrCodeUrl: '',
     courtCount: 4,
     isActive: true,
+    status: 'active',
     reapingStatus: 'open',
     totalMatchesPlayed: 5,
     tributesPresent: ['p-katniss', 'p-peeta', 'p-finnick', 'p-johanna', 'p-haymitch', 'p-rue', 'p-cato', 'p-glimmer'],
+    attendedPlayerIds: ['p-katniss', 'p-peeta', 'p-finnick', 'p-johanna', 'p-haymitch', 'p-rue', 'p-cato', 'p-glimmer'],
   },
 ];
 
@@ -73,13 +104,17 @@ const INITIAL_PLAYERS: Player[] = [
       totalGames: 16,
       totalWins: 13,
       totalLoses: 3,
-      winRate: 81,
+      winRate: (13 / 16) * 100,
+      pointsFor: 318,
+      pointsAgainst: 276,
       pointDiff: 42,
+      avgPointDiff: 42 / 16,
     },
     sessionStats: {
-      'SHUTTLE-74-S1': { totalGames: 6, totalWins: 5, totalLoses: 1, winRate: 83, pointDiff: 18 },
-      'SHUTTLE-74-S2': { totalGames: 6, totalWins: 5, totalLoses: 1, winRate: 83, pointDiff: 15 },
-      'SHUTTLE-75-QUARTER': { totalGames: 4, totalWins: 3, totalLoses: 1, winRate: 75, pointDiff: 9 },
+      'SHUTTLE-74-S1': { totalGames: 5, totalWins: 4, totalLoses: 1, winRate: 80, pointsFor: 99, pointsAgainst: 87, pointDiff: 12, avgPointDiff: 12 / 5 },
+      'SHUTTLE-74-S2': { totalGames: 5, totalWins: 4, totalLoses: 1, winRate: 80, pointsFor: 99, pointsAgainst: 87, pointDiff: 12, avgPointDiff: 12 / 5 },
+      'SHUTTLE-74-S3': { totalGames: 3, totalWins: 3, totalLoses: 0, winRate: 100, pointsFor: 63, pointsAgainst: 49, pointDiff: 14, avgPointDiff: 14 / 3 },
+      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: (2 / 3) * 100, pointsFor: 57, pointsAgainst: 53, pointDiff: 4, avgPointDiff: 4 / 3 },
     },
     sponsorGifts: {
       Smash: 9,
@@ -93,7 +128,7 @@ const INITIAL_PLAYERS: Player[] = [
       Patience: 7,
       Teamwork: 6,
     },
-    sessionsJoined: ['SHUTTLE-74-S1', 'SHUTTLE-74-S2', 'SHUTTLE-75-QUARTER'],
+    sessionsJoined: ['SHUTTLE-74-S1', 'SHUTTLE-74-S2', 'SHUTTLE-74-S3', 'SHUTTLE-75-QUARTER'],
   },
   {
     id: 'p-peeta',
@@ -107,13 +142,17 @@ const INITIAL_PLAYERS: Player[] = [
       totalGames: 14,
       totalWins: 10,
       totalLoses: 4,
-      winRate: 71,
+      winRate: (10 / 14) * 100,
+      pointsFor: 274,
+      pointsAgainst: 250,
       pointDiff: 24,
+      avgPointDiff: 24 / 14,
     },
     sessionStats: {
-      'SHUTTLE-74-S1': { totalGames: 5, totalWins: 3, totalLoses: 2, winRate: 60, pointDiff: 6 },
-      'SHUTTLE-74-S2': { totalGames: 5, totalWins: 4, totalLoses: 1, winRate: 80, pointDiff: 12 },
-      'SHUTTLE-75-QUARTER': { totalGames: 4, totalWins: 3, totalLoses: 1, winRate: 75, pointDiff: 6 },
+      'SHUTTLE-74-S1': { totalGames: 4, totalWins: 2, totalLoses: 2, winRate: 50, pointsFor: 76, pointsAgainst: 74, pointDiff: 2, avgPointDiff: 2 / 4 },
+      'SHUTTLE-74-S2': { totalGames: 4, totalWins: 3, totalLoses: 1, winRate: 75, pointsFor: 79, pointsAgainst: 70, pointDiff: 9, avgPointDiff: 9 / 4 },
+      'SHUTTLE-74-S3': { totalGames: 3, totalWins: 3, totalLoses: 0, winRate: 100, pointsFor: 63, pointsAgainst: 52, pointDiff: 11, avgPointDiff: 11 / 3 },
+      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: (2 / 3) * 100, pointsFor: 56, pointsAgainst: 54, pointDiff: 2, avgPointDiff: 2 / 3 },
     },
     sponsorGifts: {
       Drop: 6,
@@ -124,7 +163,7 @@ const INITIAL_PLAYERS: Player[] = [
       'Fair Play': 8,
       Cheerleader: 5,
     },
-    sessionsJoined: ['SHUTTLE-74-S1', 'SHUTTLE-74-S2', 'SHUTTLE-75-QUARTER'],
+    sessionsJoined: ['SHUTTLE-74-S1', 'SHUTTLE-74-S2', 'SHUTTLE-74-S3', 'SHUTTLE-75-QUARTER'],
   },
   {
     id: 'p-finnick',
@@ -138,13 +177,17 @@ const INITIAL_PLAYERS: Player[] = [
       totalGames: 15,
       totalWins: 12,
       totalLoses: 3,
-      winRate: 80,
+      winRate: (12 / 15) * 100,
+      pointsFor: 299,
+      pointsAgainst: 261,
       pointDiff: 38,
+      avgPointDiff: 38 / 15,
     },
     sessionStats: {
-      'SHUTTLE-74-S1': { totalGames: 5, totalWins: 4, totalLoses: 1, winRate: 80, pointDiff: 14 },
-      'SHUTTLE-74-S2': { totalGames: 6, totalWins: 5, totalLoses: 1, winRate: 83, pointDiff: 16 },
-      'SHUTTLE-75-QUARTER': { totalGames: 4, totalWins: 3, totalLoses: 1, winRate: 75, pointDiff: 8 },
+      'SHUTTLE-74-S1': { totalGames: 4, totalWins: 3, totalLoses: 1, winRate: 75, pointsFor: 79, pointsAgainst: 69, pointDiff: 10, avgPointDiff: 10 / 4 },
+      'SHUTTLE-74-S2': { totalGames: 5, totalWins: 4, totalLoses: 1, winRate: 80, pointsFor: 99, pointsAgainst: 85, pointDiff: 14, avgPointDiff: 14 / 5 },
+      'SHUTTLE-74-S3': { totalGames: 3, totalWins: 3, totalLoses: 0, winRate: 100, pointsFor: 63, pointsAgainst: 51, pointDiff: 12, avgPointDiff: 12 / 3 },
+      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: (2 / 3) * 100, pointsFor: 58, pointsAgainst: 56, pointDiff: 2, avgPointDiff: 2 / 3 },
     },
     sponsorGifts: {
       'Net Kill': 10,
@@ -155,7 +198,7 @@ const INITIAL_PLAYERS: Player[] = [
       Entertainer: 9,
       Strategy: 7,
     },
-    sessionsJoined: ['SHUTTLE-74-S1', 'SHUTTLE-74-S2', 'SHUTTLE-75-QUARTER'],
+    sessionsJoined: ['SHUTTLE-74-S1', 'SHUTTLE-74-S2', 'SHUTTLE-74-S3', 'SHUTTLE-75-QUARTER'],
   },
   {
     id: 'p-johanna',
@@ -169,13 +212,17 @@ const INITIAL_PLAYERS: Player[] = [
       totalGames: 13,
       totalWins: 9,
       totalLoses: 4,
-      winRate: 69,
+      winRate: (9 / 13) * 100,
+      pointsFor: 255,
+      pointsAgainst: 237,
       pointDiff: 18,
+      avgPointDiff: 18 / 13,
     },
     sessionStats: {
-      'SHUTTLE-74-S1': { totalGames: 5, totalWins: 3, totalLoses: 2, winRate: 60, pointDiff: 5 },
-      'SHUTTLE-74-S2': { totalGames: 5, totalWins: 4, totalLoses: 1, winRate: 80, pointDiff: 11 },
-      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: 67, pointDiff: 2 },
+      'SHUTTLE-74-S1': { totalGames: 4, totalWins: 2, totalLoses: 2, winRate: 50, pointsFor: 75, pointsAgainst: 73, pointDiff: 2, avgPointDiff: 2 / 4 },
+      'SHUTTLE-74-S2': { totalGames: 4, totalWins: 3, totalLoses: 1, winRate: 75, pointsFor: 78, pointsAgainst: 71, pointDiff: 7, avgPointDiff: 7 / 4 },
+      'SHUTTLE-74-S3': { totalGames: 2, totalWins: 2, totalLoses: 0, winRate: 100, pointsFor: 42, pointsAgainst: 35, pointDiff: 7, avgPointDiff: 7 / 2 },
+      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: (2 / 3) * 100, pointsFor: 60, pointsAgainst: 58, pointDiff: 2, avgPointDiff: 2 / 3 },
     },
     sponsorGifts: {
       'Backhand Clear': 8,
@@ -186,7 +233,7 @@ const INITIAL_PLAYERS: Player[] = [
       Organizer: 5,
       'Fair Play': 6,
     },
-    sessionsJoined: ['SHUTTLE-74-S1', 'SHUTTLE-74-S2', 'SHUTTLE-75-QUARTER'],
+    sessionsJoined: ['SHUTTLE-74-S1', 'SHUTTLE-74-S2', 'SHUTTLE-74-S3', 'SHUTTLE-75-QUARTER'],
   },
   {
     id: 'p-haymitch',
@@ -200,13 +247,17 @@ const INITIAL_PLAYERS: Player[] = [
       totalGames: 12,
       totalWins: 8,
       totalLoses: 4,
-      winRate: 67,
+      winRate: (8 / 12) * 100,
+      pointsFor: 236,
+      pointsAgainst: 222,
       pointDiff: 14,
+      avgPointDiff: 14 / 12,
     },
     sessionStats: {
-      'SHUTTLE-74-S1': { totalGames: 4, totalWins: 3, totalLoses: 1, winRate: 75, pointDiff: 8 },
-      'SHUTTLE-74-S2': { totalGames: 5, totalWins: 3, totalLoses: 2, winRate: 60, pointDiff: 4 },
-      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: 67, pointDiff: 2 },
+      'SHUTTLE-74-S1': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: (2 / 3) * 100, pointsFor: 59, pointsAgainst: 55, pointDiff: 4, avgPointDiff: 4 / 3 },
+      'SHUTTLE-74-S2': { totalGames: 4, totalWins: 2, totalLoses: 2, winRate: 50, pointsFor: 77, pointsAgainst: 74, pointDiff: 3, avgPointDiff: 3 / 4 },
+      'SHUTTLE-74-S3': { totalGames: 2, totalWins: 2, totalLoses: 0, winRate: 100, pointsFor: 42, pointsAgainst: 37, pointDiff: 5, avgPointDiff: 5 / 2 },
+      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: (2 / 3) * 100, pointsFor: 58, pointsAgainst: 56, pointDiff: 2, avgPointDiff: 2 / 3 },
     },
     sponsorGifts: {
       Recovery: 9,
@@ -215,7 +266,7 @@ const INITIAL_PLAYERS: Player[] = [
       Strategy: 11,
       Patience: 8,
     },
-    sessionsJoined: ['SHUTTLE-74-S1', 'SHUTTLE-74-S2', 'SHUTTLE-75-QUARTER'],
+    sessionsJoined: ['SHUTTLE-74-S1', 'SHUTTLE-74-S2', 'SHUTTLE-74-S3', 'SHUTTLE-75-QUARTER'],
   },
   {
     id: 'p-rue',
@@ -229,12 +280,15 @@ const INITIAL_PLAYERS: Player[] = [
       totalGames: 8,
       totalWins: 5,
       totalLoses: 3,
-      winRate: 63,
+      winRate: (5 / 8) * 100,
+      pointsFor: 156,
+      pointsAgainst: 150,
       pointDiff: 6,
+      avgPointDiff: 6 / 8,
     },
     sessionStats: {
-      'SHUTTLE-74-S2': { totalGames: 5, totalWins: 3, totalLoses: 2, winRate: 60, pointDiff: 4 },
-      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: 67, pointDiff: 2 },
+      'SHUTTLE-74-S2': { totalGames: 5, totalWins: 3, totalLoses: 2, winRate: 60, pointsFor: 98, pointsAgainst: 94, pointDiff: 4, avgPointDiff: 4 / 5 },
+      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: (2 / 3) * 100, pointsFor: 58, pointsAgainst: 56, pointDiff: 2, avgPointDiff: 2 / 3 },
     },
     sponsorGifts: {
       Footwork: 8,
@@ -257,12 +311,15 @@ const INITIAL_PLAYERS: Player[] = [
       totalGames: 7,
       totalWins: 5,
       totalLoses: 2,
-      winRate: 71,
+      winRate: (5 / 7) * 100,
+      pointsFor: 141,
+      pointsAgainst: 122,
       pointDiff: 19,
+      avgPointDiff: 19 / 7,
     },
     sessionStats: {
-      'SHUTTLE-74-S1': { totalGames: 4, totalWins: 3, totalLoses: 1, winRate: 75, pointDiff: 11 },
-      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: 67, pointDiff: 8 },
+      'SHUTTLE-74-S1': { totalGames: 4, totalWins: 3, totalLoses: 1, winRate: 75, pointsFor: 81, pointsAgainst: 70, pointDiff: 11, avgPointDiff: 11 / 4 },
+      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: (2 / 3) * 100, pointsFor: 60, pointsAgainst: 52, pointDiff: 8, avgPointDiff: 8 / 3 },
     },
     sponsorGifts: {
       Smash: 9,
@@ -286,11 +343,14 @@ const INITIAL_PLAYERS: Player[] = [
       totalGames: 5,
       totalWins: 2,
       totalLoses: 3,
-      winRate: 40,
+      winRate: (2 / 5) * 100,
+      pointsFor: 89,
+      pointsAgainst: 97,
       pointDiff: -8,
+      avgPointDiff: -8 / 5,
     },
     sessionStats: {
-      'SHUTTLE-75-QUARTER': { totalGames: 5, totalWins: 2, totalLoses: 3, winRate: 40, pointDiff: -8 },
+      'SHUTTLE-75-QUARTER': { totalGames: 5, totalWins: 2, totalLoses: 3, winRate: 40, pointsFor: 89, pointsAgainst: 97, pointDiff: -8, avgPointDiff: -8 / 5 },
     },
     sponsorGifts: {
       'Low Serve': 4,
@@ -313,10 +373,13 @@ const INITIAL_PLAYERS: Player[] = [
       totalWins: 2,
       totalLoses: 2,
       winRate: 50,
+      pointsFor: 76,
+      pointsAgainst: 78,
       pointDiff: -2,
+      avgPointDiff: -2 / 4,
     },
     sessionStats: {
-      'SHUTTLE-75-QUARTER': { totalGames: 4, totalWins: 2, totalLoses: 2, winRate: 50, pointDiff: -2 },
+      'SHUTTLE-75-QUARTER': { totalGames: 4, totalWins: 2, totalLoses: 2, winRate: 50, pointsFor: 76, pointsAgainst: 78, pointDiff: -2, avgPointDiff: -2 / 4 },
     },
     sponsorGifts: {
       'Low Serve': 3,
@@ -421,14 +484,104 @@ export async function initializeStorage(): Promise<void> {
     );
     localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessionsWithQr));
     localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION_ID, 'SHUTTLE-75-QUARTER');
+  } else {
+    // Migrate existing stored sessions: add SHUTTLE-74-S3 if missing, backfill status, attendedPlayerIds, and Manila month
+    const storedSessionsRaw = localStorage.getItem(STORAGE_KEYS.SESSIONS);
+    if (storedSessionsRaw) {
+      try {
+        const storedSessions: QueueSession[] = JSON.parse(storedSessionsRaw);
+        let sessChanged = false;
+
+        if (!storedSessions.some((s) => s.id === 'SHUTTLE-74-S3')) {
+          const seedS3 = INITIAL_SESSIONS.find((s) => s.id === 'SHUTTLE-74-S3');
+          if (seedS3) {
+            let qrCodeUrl = '';
+            try {
+              qrCodeUrl = await QRCode.toDataURL(
+                `${window.location.origin}/?session=${seedS3.id}`,
+                {
+                  width: 320,
+                  margin: 2,
+                  color: { dark: '#0f172a', light: '#fef3c7' },
+                }
+              );
+            } catch {
+              qrCodeUrl = '';
+            }
+            const s2Idx = storedSessions.findIndex((s) => s.id === 'SHUTTLE-74-S2');
+            const newS3 = { ...seedS3, qrCodeUrl };
+            if (s2Idx >= 0) {
+              storedSessions.splice(s2Idx + 1, 0, newS3);
+            } else {
+              storedSessions.push(newS3);
+            }
+            sessChanged = true;
+          }
+        }
+
+        storedSessions.forEach((s) => {
+          const derivedStatus = getSessionLifecycleStatus(s);
+          if (s.status !== derivedStatus) {
+            s.status = derivedStatus;
+            sessChanged = true;
+          }
+          const manilaMonth = getManilaMonthKey(s.date);
+          if (manilaMonth && s.month !== manilaMonth) {
+            s.month = manilaMonth;
+            sessChanged = true;
+          }
+          if (!Array.isArray(s.attendedPlayerIds)) {
+            s.attendedPlayerIds = derivedStatus === 'cancelled'
+              ? []
+              : Array.from(new Set(s.tributesPresent || []));
+            sessChanged = true;
+          }
+        });
+
+        if (sessChanged) {
+          localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(storedSessions));
+        }
+      } catch {}
+    }
   }
 
-  // Ensure existing stored players have District 1-5, updated technical skills, avatarUrl, and bio
+  // Ensure existing stored players have District 1-5, updated technical skills, avatarUrl, bio, and full-precision stats
   const storedPlayersRaw = localStorage.getItem(STORAGE_KEYS.PLAYERS);
   if (storedPlayersRaw) {
     try {
       const stored: Player[] = JSON.parse(storedPlayersRaw);
       let changed = false;
+      const backfillStats = (st: PlayerStats): boolean => {
+        let localChanged = false;
+        const totalGames = Math.max(0, (st.totalWins || 0) + (st.totalLoses || 0));
+        if (st.totalGames !== totalGames) {
+          st.totalGames = totalGames;
+          localChanged = true;
+        }
+        if (typeof st.pointsFor !== 'number' || typeof st.pointsAgainst !== 'number') {
+          const derived = derivePointsFromLegacyDiff(totalGames, st.totalWins || 0, st.pointDiff ?? 0);
+          st.pointsFor = derived.pointsFor;
+          st.pointsAgainst = derived.pointsAgainst;
+          localChanged = true;
+        }
+        const pd = st.pointsFor - st.pointsAgainst;
+        if (st.pointDiff !== pd) {
+          st.pointDiff = pd;
+          localChanged = true;
+        }
+        const exactWr = totalGames > 0 ? (st.totalWins / totalGames) * 100 : 0;
+        if (Math.abs((st.winRate ?? 0) - exactWr) > 1e-9) {
+          st.winRate = exactWr;
+          localChanged = true;
+        }
+        const exactAvg = totalGames > 0 ? pd / totalGames : 0;
+        if (typeof st.avgPointDiff !== 'number' || Math.abs(st.avgPointDiff - exactAvg) > 1e-9) {
+          st.avgPointDiff = exactAvg;
+          localChanged = true;
+        }
+        return localChanged;
+      };
+
       stored.forEach((p: Player) => {
         const correctDistrict = CATEGORY_TO_DISTRICT[p.category];
         if (correctDistrict && p.district !== correctDistrict) {
@@ -452,9 +605,38 @@ export async function initializeStorage(): Promise<void> {
           p.stats.pointDiff = seedMatch?.stats.pointDiff ?? 0;
           changed = true;
         }
+
+        // Migrate seeded veterans cleanly when SHUTTLE-74-S3 is newly introduced
         if (seedMatch?.sessionStats) {
           if (!p.sessionStats) {
             p.sessionStats = { ...seedMatch.sessionStats };
+            changed = true;
+          } else if (
+            seedMatch.sessionStats['SHUTTLE-74-S3'] &&
+            !p.sessionStats['SHUTTLE-74-S3']
+          ) {
+            if (p.stats.totalGames === seedMatch.stats.totalGames) {
+              // Exact un-modified baseline: apply clean S1/S2/S3/S75 split
+              p.sessionStats = {
+                ...p.sessionStats,
+                ...seedMatch.sessionStats,
+              };
+            } else {
+              // Live matches already played: preserve existing stats untouched
+              p.sessionStats['SHUTTLE-74-S3'] = {
+                totalGames: 0,
+                totalWins: 0,
+                totalLoses: 0,
+                winRate: 0,
+                pointsFor: 0,
+                pointsAgainst: 0,
+                pointDiff: 0,
+                avgPointDiff: 0,
+              };
+            }
+            if (!p.sessionsJoined.includes('SHUTTLE-74-S3')) {
+              p.sessionsJoined.push('SHUTTLE-74-S3');
+            }
             changed = true;
           } else {
             Object.entries(seedMatch.sessionStats).forEach(([sid, sStats]) => {
@@ -464,6 +646,18 @@ export async function initializeStorage(): Promise<void> {
               }
             });
           }
+        }
+
+        if (backfillStats(p.stats)) changed = true;
+        if (p.sessionStats) {
+          Object.values(p.sessionStats).forEach((sStats) => {
+            if (backfillStats(sStats)) changed = true;
+          });
+        }
+        if (p.monthlyStats) {
+          Object.values(p.monthlyStats).forEach((mStats) => {
+            if (backfillStats(mStats)) changed = true;
+          });
         }
 
         const sg = migrateGiftRecord(p.sponsorGifts);
@@ -623,16 +817,11 @@ export function createOrUpdatePlayer(
     (p) => p.name.trim().toLowerCase() === name.trim().toLowerCase()
   );
 
-  const activeSessionId = getActiveSessionId();
-
   if (existing) {
     existing.category = category;
     existing.district = district;
     if (bio !== undefined) existing.bio = bio;
     if (avatarUrl) existing.avatarUrl = avatarUrl;
-    if (activeSessionId && !existing.sessionsJoined.includes(activeSessionId)) {
-      existing.sessionsJoined.push(activeSessionId);
-    }
     saveTributes(players);
     setCurrentPlayerId(existing.id);
     return existing;
@@ -651,25 +840,21 @@ export function createOrUpdatePlayer(
       totalWins: 0,
       totalLoses: 0,
       winRate: 0,
+      pointsFor: 0,
+      pointsAgainst: 0,
       pointDiff: 0,
+      avgPointDiff: 0,
     },
     sponsorGifts: {},
-    sessionsJoined: activeSessionId ? [activeSessionId] : [],
+    sessionsJoined: [],
   };
 
   players.push(newPlayer);
   saveTributes(players);
   setCurrentPlayerId(newPlayer.id);
 
-  // Add tribute to active session present list
-  if (activeSessionId) {
-    const sessions = getSessions();
-    const curr = sessions.find((s) => s.id === activeSessionId);
-    if (curr && !curr.tributesPresent.includes(newPlayer.id)) {
-      curr.tributesPresent.push(newPlayer.id);
-      saveSessions(sessions);
-    }
-  }
+  // NOTE: Registrations without actual attendance MUST NOT count toward monthly ranking eligibility.
+  // Verified attendance is recorded only on QR/Game Code check-in, match completion, or Gamemaker toggle.
 
   return newPlayer;
 }
@@ -784,7 +969,6 @@ export function registerTributeAccount(params: {
   }
 
   const district = CATEGORY_TO_DISTRICT[params.category] || 'District 1';
-  const activeSessionId = getActiveSessionId();
 
   const newPlayer: Player = {
     id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -802,10 +986,13 @@ export function registerTributeAccount(params: {
       totalWins: 0,
       totalLoses: 0,
       winRate: 0,
+      pointsFor: 0,
+      pointsAgainst: 0,
       pointDiff: 0,
+      avgPointDiff: 0,
     },
     sponsorGifts: {},
-    sessionsJoined: activeSessionId ? [activeSessionId] : [],
+    sessionsJoined: [],
   };
 
   players.push(newPlayer);
@@ -819,14 +1006,8 @@ export function registerTributeAccount(params: {
   saveTributeCredentials(creds);
   setCurrentPlayerId(newPlayer.id);
 
-  if (activeSessionId) {
-    const sessions = getSessions();
-    const curr = sessions.find((s) => s.id === activeSessionId);
-    if (curr && !curr.tributesPresent.includes(newPlayer.id)) {
-      curr.tributesPresent.push(newPlayer.id);
-      saveSessions(sessions);
-    }
-  }
+  // NOTE: Do NOT add newly registered accounts to attendedPlayerIds / tributesPresent.
+  // Registrations without actual attendance must NOT count toward monthly ranking eligibility.
 
   return { success: true, player: newPlayer };
 }
@@ -1108,14 +1289,22 @@ export function resolveAndEnterSessionByCodeOrQr(
   });
 
   if (playerId) {
-    if (!matched.tributesPresent.includes(playerId)) {
-      matched.tributesPresent.push(playerId);
-    }
-    const players = getTributes();
-    const pIdx = players.findIndex((p) => p.id === playerId);
-    if (pIdx >= 0 && !players[pIdx].sessionsJoined.includes(matched.id)) {
-      players[pIdx].sessionsJoined.push(matched.id);
-      saveTributes(players);
+    if (getSessionLifecycleStatus(matched) !== 'cancelled') {
+      if (!Array.isArray(matched.attendedPlayerIds)) {
+        matched.attendedPlayerIds = Array.from(new Set(matched.tributesPresent || []));
+      }
+      if (!matched.attendedPlayerIds.includes(playerId)) {
+        matched.attendedPlayerIds.push(playerId);
+      }
+      if (!matched.tributesPresent.includes(playerId)) {
+        matched.tributesPresent.push(playerId);
+      }
+      const players = getTributes();
+      const pIdx = players.findIndex((p) => p.id === playerId);
+      if (pIdx >= 0 && !players[pIdx].sessionsJoined.includes(matched.id)) {
+        players[pIdx].sessionsJoined.push(matched.id);
+        saveTributes(players);
+      }
     }
   }
 
@@ -1130,7 +1319,7 @@ export async function createNewSession(name: string, courtCount: number = 4): Pr
   const id = `SHUTTLE-${Date.now().toString(36).toUpperCase()}`;
   const code = `SHUTTLE-${Math.floor(100 + Math.random() * 900)}`;
   const now = new Date();
-  const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const month = getManilaMonthKey(now);
   const sessionUrl = `${window.location.origin}/?session=${id}`;
 
   const qrCodeUrl = await QRCode.toDataURL(sessionUrl, {
@@ -1151,8 +1340,11 @@ export async function createNewSession(name: string, courtCount: number = 4): Pr
     qrCodeUrl,
     courtCount,
     isActive: true,
+    status: 'active',
+    reapingStatus: 'open',
     totalMatchesPlayed: 0,
     tributesPresent: [],
+    attendedPlayerIds: [],
   };
 
   const sessions = getSessions();
@@ -1163,6 +1355,68 @@ export async function createNewSession(name: string, courtCount: number = 4): Pr
   setActiveSessionId(id);
 
   return newSession;
+}
+
+/**
+ * Update a session's lifecycle status ('active' | 'completed' | 'cancelled').
+ * Cancelled sessions never count toward monthly eligibility; completed sessions count once attended.
+ */
+export function setSessionLifecycleStatus(
+  sessionId: string,
+  status: SessionLifecycleStatus
+): QueueSession[] {
+  const sessions = getSessions();
+  const target = sessions.find((s) => s.id === sessionId);
+  if (target) {
+    target.status = status;
+    if (status === 'cancelled' || status === 'completed') {
+      target.reapingStatus = 'closed';
+    } else if (status === 'active') {
+      target.reapingStatus = 'open';
+    }
+    saveSessions(sessions);
+  }
+  return sessions;
+}
+
+/**
+ * Toggle verified attendance for a specific player in a session.
+ * Attendance is tracked strictly separately from match statistics.
+ */
+export function setPlayerSessionAttendance(
+  sessionId: string,
+  playerId: string,
+  attended: boolean
+): QueueSession[] {
+  const sessions = getSessions();
+  const target = sessions.find((s) => s.id === sessionId);
+  if (!target) return sessions;
+
+  const currentSet = new Set(target.attendedPlayerIds ?? target.tributesPresent ?? []);
+  if (attended) {
+    currentSet.add(playerId);
+  } else {
+    currentSet.delete(playerId);
+  }
+  const updatedList = Array.from(currentSet);
+  target.attendedPlayerIds = updatedList;
+  target.tributesPresent = updatedList;
+  saveSessions(sessions);
+
+  const players = getTributes();
+  const player = players.find((p) => p.id === playerId);
+  if (player) {
+    const joinedSet = new Set(player.sessionsJoined || []);
+    if (attended) {
+      joinedSet.add(sessionId);
+    } else {
+      joinedSet.delete(sessionId);
+    }
+    player.sessionsJoined = Array.from(joinedSet);
+    saveTributes(players);
+  }
+
+  return sessions;
 }
 
 /**
@@ -1235,77 +1489,125 @@ export function recordMatchScore(
   match.winnerTeam = winningTeam;
   match.endTime = Date.now();
 
-  // Determine match session & month
+  // Determine match session & Asia/Manila month
   const sessions = getSessions();
   const sess = sessions.find((s) => s.id === match.sessionId);
   const nowDate = new Date();
-  const fallbackMonth = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}`;
-  const matchMonth = sess?.month || fallbackMonth;
+  const matchMonth = getManilaMonthKey(sess?.date || nowDate) || sess?.month || getManilaMonthKey(nowDate);
 
-  // Update players stats (overall, session, and monthly)
+  // Update players stats (overall, session, and monthly) with FULL precision
   const allTributes = getTributes();
   const t1Players = [match.team1.player1, match.team1.player2].filter(Boolean) as Player[];
   const t2Players = [match.team2.player1, match.team2.player2].filter(Boolean) as Player[];
 
-  const applyWinLoss = (
+  const applyMatchResult = (
     statsObj: PlayerStats,
     isWinner: boolean,
-    pointDiffDelta: number
+    scoredFor: number,
+    scoredAgainst: number
   ): PlayerStats => {
-    const totalGames = statsObj.totalGames + 1;
-    const totalWins = statsObj.totalWins + (isWinner ? 1 : 0);
-    const totalLoses = statsObj.totalLoses + (isWinner ? 0 : 1);
-    const winRate = totalGames > 0 ? Math.round((totalWins / totalGames) * 100) : 0;
-    const pointDiff = (statsObj.pointDiff || 0) + pointDiffDelta;
-    return { totalGames, totalWins, totalLoses, winRate, pointDiff };
+    const base = normalizePlayerStats(statsObj);
+    const totalWins = base.totalWins + (isWinner ? 1 : 0);
+    const totalLoses = base.totalLoses + (isWinner ? 0 : 1);
+    const totalGames = totalWins + totalLoses;
+    const pointsFor = base.pointsFor + scoredFor;
+    const pointsAgainst = base.pointsAgainst + scoredAgainst;
+    const pointDiff = pointsFor - pointsAgainst;
+    const winRate = totalGames > 0 ? (totalWins / totalGames) * 100 : 0; // unrounded
+    const avgPointDiff = totalGames > 0 ? pointDiff / totalGames : 0; // unrounded
+    return {
+      totalGames,
+      totalWins,
+      totalLoses,
+      winRate,
+      pointsFor,
+      pointsAgainst,
+      pointDiff,
+      avgPointDiff,
+    };
   };
 
-  const updatePlayerWinLoss = (p: Player, isWinner: boolean, pointDiffDelta: number) => {
+  const updatePlayerWinLoss = (
+    p: Player,
+    isWinner: boolean,
+    scoredFor: number,
+    scoredAgainst: number
+  ) => {
     const tribute = allTributes.find((t) => t.id === p.id);
     if (!tribute) return;
 
-    // Seed monthlyStats for active baseline month if not yet tracked
+    // Seed monthlyStats for this Manila month from valid sessions in that month if missing
     if (!tribute.monthlyStats) tribute.monthlyStats = {};
     if (!tribute.monthlyStats[matchMonth]) {
-      const hasPriorBaselineInMonth =
-        matchMonth === '2026-11' ||
-        tribute.sessionsJoined.some((sid) => sessions.find((s) => s.id === sid)?.month === matchMonth);
-      tribute.monthlyStats[matchMonth] = hasPriorBaselineInMonth
-        ? { ...tribute.stats }
-        : { totalGames: 0, totalWins: 0, totalLoses: 0, winRate: 0, pointDiff: 0 };
+      let accWins = 0;
+      let accLoses = 0;
+      let accFor = 0;
+      let accAgainst = 0;
+      sessions.forEach((s) => {
+        if (getSessionLifecycleStatus(s) === 'cancelled') return;
+        const sMonth = getManilaMonthKey(s.date) || s.month;
+        if (sMonth !== matchMonth) return;
+        const st = tribute.sessionStats?.[s.id];
+        if (st && st.totalGames > 0) {
+          const norm = normalizePlayerStats(st);
+          accWins += norm.totalWins;
+          accLoses += norm.totalLoses;
+          accFor += norm.pointsFor;
+          accAgainst += norm.pointsAgainst;
+        }
+      });
+      const accGames = accWins + accLoses;
+      const accDiff = accFor - accAgainst;
+      tribute.monthlyStats[matchMonth] = {
+        totalGames: accGames,
+        totalWins: accWins,
+        totalLoses: accLoses,
+        winRate: accGames > 0 ? (accWins / accGames) * 100 : 0,
+        pointsFor: accFor,
+        pointsAgainst: accAgainst,
+        pointDiff: accDiff,
+        avgPointDiff: accGames > 0 ? accDiff / accGames : 0,
+      };
     }
 
     // Update overall stats
-    tribute.stats = applyWinLoss(tribute.stats, isWinner, pointDiffDelta);
+    tribute.stats = applyMatchResult(tribute.stats, isWinner, scoredFor, scoredAgainst);
 
     // Update monthly stats
-    tribute.monthlyStats[matchMonth] = applyWinLoss(
+    tribute.monthlyStats[matchMonth] = applyMatchResult(
       tribute.monthlyStats[matchMonth],
       isWinner,
-      pointDiffDelta
+      scoredFor,
+      scoredAgainst
     );
 
-    // Update current session (Current Reaping) stats
+    // Update current session stats
     if (!tribute.sessionStats) tribute.sessionStats = {};
     const prevSessStats = tribute.sessionStats[match.sessionId] || {
       totalGames: 0,
       totalWins: 0,
       totalLoses: 0,
       winRate: 0,
+      pointsFor: 0,
+      pointsAgainst: 0,
       pointDiff: 0,
+      avgPointDiff: 0,
     };
-    tribute.sessionStats[match.sessionId] = applyWinLoss(
+    tribute.sessionStats[match.sessionId] = applyMatchResult(
       prevSessStats,
       isWinner,
-      pointDiffDelta
+      scoredFor,
+      scoredAgainst
     );
+
+    // Ensure session is recorded in sessionsJoined
+    if (!tribute.sessionsJoined.includes(match.sessionId)) {
+      tribute.sessionsJoined.push(match.sessionId);
+    }
   };
 
-  const team1Diff = scoreTeam1 - scoreTeam2;
-  const team2Diff = scoreTeam2 - scoreTeam1;
-
-  t1Players.forEach((p) => updatePlayerWinLoss(p, winningTeam === 1, team1Diff));
-  t2Players.forEach((p) => updatePlayerWinLoss(p, winningTeam === 2, team2Diff));
+  t1Players.forEach((p) => updatePlayerWinLoss(p, winningTeam === 1, scoreTeam1, scoreTeam2));
+  t2Players.forEach((p) => updatePlayerWinLoss(p, winningTeam === 2, scoreTeam2, scoreTeam1));
   saveTributes(allTributes);
 
   // Add match to history
@@ -1313,9 +1615,16 @@ export function recordMatchScore(
   history.unshift(match);
   saveMatchHistory(history);
 
-  // Update session total matches count
+  // Update session total matches count & verified attendance (deduplicated per session)
   if (sess) {
     sess.totalMatchesPlayed += 1;
+    if (getSessionLifecycleStatus(sess) !== 'cancelled') {
+      const attendedSet = new Set(getSessionVerifiedAttendees(sess));
+      [...t1Players, ...t2Players].forEach((p) => attendedSet.add(p.id));
+      const updatedAttendees = Array.from(attendedSet);
+      sess.attendedPlayerIds = updatedAttendees;
+      sess.tributesPresent = updatedAttendees;
+    }
     saveSessions(sessions);
   }
 
@@ -1409,7 +1718,7 @@ export function submitSponsorGifts(payload: SponsorGiftPayload): void {
  */
 export function getPlayerCurrentReapingStats(player: Player, sessionId: string): PlayerStats {
   if (player.sessionStats?.[sessionId]) {
-    return player.sessionStats[sessionId];
+    return normalizePlayerStats(player.sessionStats[sessionId]);
   }
   const matches = getMatchHistory().filter(
     (m) =>
@@ -1422,37 +1731,27 @@ export function getPlayerCurrentReapingStats(player: Player, sessionId: string):
   );
   let totalWins = 0;
   let totalLoses = 0;
-  let pointDiff = 0;
+  let pointsFor = 0;
+  let pointsAgainst = 0;
   matches.forEach((m) => {
     const inT1 = m.team1.player1.id === player.id || m.team1.player2?.id === player.id;
     const isWin = (inT1 && m.winnerTeam === 1) || (!inT1 && m.winnerTeam === 2);
     const s1 = m.team1.score ?? 0;
     const s2 = m.team2.score ?? 0;
-    pointDiff += inT1 ? s1 - s2 : s2 - s1;
+    pointsFor += inT1 ? s1 : s2;
+    pointsAgainst += inT1 ? s2 : s1;
     if (isWin) totalWins += 1;
     else totalLoses += 1;
   });
-  const totalGames = totalWins + totalLoses;
-  const winRate = totalGames > 0 ? Math.round((totalWins / totalGames) * 100) : 0;
-  return { totalGames, totalWins, totalLoses, winRate, pointDiff };
+  return normalizePlayerStats({ totalWins, totalLoses, pointsFor, pointsAgainst });
 }
 
 /**
- * Unified ranking comparator considering Win Rate, Point Difference, Total Wins, and Games Played.
+ * Unified ranking comparator delegating to the official hierarchy:
+ * Win Rate -> Total Wins -> Average Point Difference (never Total Losses independently).
  */
 export function compareTributeStats(a: PlayerStats, b: PlayerStats): number {
-  if (b.winRate !== a.winRate) {
-    return b.winRate - a.winRate;
-  }
-  const diffA = a.pointDiff ?? 0;
-  const diffB = b.pointDiff ?? 0;
-  if (diffB !== diffA) {
-    return diffB - diffA;
-  }
-  if (b.totalWins !== a.totalWins) {
-    return b.totalWins - a.totalWins;
-  }
-  return b.totalGames - a.totalGames;
+  return compareTransitiveStats(a, b);
 }
 
 export interface PreviousSessionRankEntry {
@@ -1460,6 +1759,8 @@ export interface PreviousSessionRankEntry {
   sessionName: string;
   sessionDate: string;
   rank: number;
+  isTied?: boolean;
+  tieBrokenByH2H?: boolean;
   totalParticipants: number;
   stats: PlayerStats;
 }
@@ -1468,45 +1769,34 @@ export function getPlayerPreviousSessionRanks(playerId: string): PreviousSession
   const sessions = getSessions();
   const activeSessionId = getActiveSessionId();
   const allTributes = getTributes();
+  const matchHistory = getMatchHistory();
   const target = allTributes.find((t) => t.id === playerId);
   if (!target) return [];
 
   const previousSessions = sessions
-    .filter((s) => s.id !== activeSessionId && !s.isActive)
+    .filter(
+      (s) =>
+        s.id !== activeSessionId &&
+        !s.isActive &&
+        getSessionLifecycleStatus(s) === 'completed'
+    )
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   const results: PreviousSessionRankEntry[] = [];
 
   previousSessions.forEach((sess) => {
-    const participants = allTributes.filter(
-      (t) =>
-        sess.tributesPresent.includes(t.id) ||
-        t.sessionsJoined.includes(sess.id) ||
-        (t.sessionStats?.[sess.id]?.totalGames ?? 0) > 0
-    );
-
-    const isParticipant = participants.some((p) => p.id === playerId);
-    if (!isParticipant || participants.length === 0) return;
-
-    const ranked = participants
-      .map((p) => ({
-        player: p,
-        stats: getPlayerCurrentReapingStats(p, sess.id),
-      }))
-      .sort(
-        (a, b) =>
-          compareTributeStats(a.stats, b.stats) || a.player.name.localeCompare(b.player.name)
-      );
-
-    const rankIdx = ranked.findIndex((entry) => entry.player.id === playerId);
-    if (rankIdx >= 0) {
+    const ranked = computeSessionLeaderboard(sess, allTributes, matchHistory, 'All');
+    const entry = ranked.find((r) => r.player.id === playerId);
+    if (entry && entry.rank !== null) {
       results.push({
         sessionId: sess.id,
         sessionName: sess.name,
         sessionDate: sess.date,
-        rank: rankIdx + 1,
+        rank: entry.rank,
+        isTied: entry.isTied,
+        tieBrokenByH2H: entry.tieBrokenByH2H,
         totalParticipants: ranked.length,
-        stats: ranked[rankIdx].stats,
+        stats: entry.stats,
       });
     }
   });
@@ -1522,16 +1812,35 @@ export function getPlayerCurrentReapingGifts(
 }
 
 export function getPlayerMonthlyStats(player: Player, month: string): PlayerStats {
-  if (player.monthlyStats?.[month]) {
-    return player.monthlyStats[month];
-  }
   const sessions = getSessions();
-  const hasBaselineInMonth =
-    month === '2026-11' ||
-    player.sessionsJoined.some((sid) => sessions.find((s) => s.id === sid)?.month === month);
-  return hasBaselineInMonth
-    ? player.stats
-    : { totalGames: 0, totalWins: 0, totalLoses: 0, winRate: 0 };
+  let wins = 0;
+  let losses = 0;
+  let pointsFor = 0;
+  let pointsAgainst = 0;
+  let foundAny = false;
+
+  sessions.forEach((s) => {
+    if (getSessionLifecycleStatus(s) === 'cancelled') return;
+    const sMonth = getManilaMonthKey(s.date) || s.month;
+    if (sMonth !== month) return;
+    const st = player.sessionStats?.[s.id];
+    if (st && st.totalGames > 0) {
+      const norm = normalizePlayerStats(st);
+      wins += norm.totalWins;
+      losses += norm.totalLoses;
+      pointsFor += norm.pointsFor;
+      pointsAgainst += norm.pointsAgainst;
+      foundAny = true;
+    }
+  });
+
+  if (foundAny) {
+    return normalizePlayerStats({ totalWins: wins, totalLoses: losses, pointsFor, pointsAgainst });
+  }
+  if (player.monthlyStats?.[month]) {
+    return normalizePlayerStats(player.monthlyStats[month]);
+  }
+  return normalizePlayerStats(null);
 }
 
 export function getPlayerMonthlyGifts(

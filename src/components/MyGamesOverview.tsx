@@ -30,6 +30,13 @@ import {
   updatePlayerProfile,
 } from '../utils/storage';
 import { TributeAvatar, resolvePlayerAvatar } from './TributeAvatar';
+import {
+  formatAvgPointDiff,
+  formatPointDiff,
+  formatWinRate,
+  getManilaMonthKey,
+  normalizePlayerStats,
+} from '../utils/ranking';
 
 interface MyGamesOverviewProps {
   currentPlayer: Player | null;
@@ -157,17 +164,55 @@ const CompactStatsCard: React.FC<CompactStatsCardProps> = ({
           <span className="text-xs font-mono text-amber-800 dark:text-amber-400 uppercase block leading-tight">
             Win %
           </span>
-          <span className="font-cinzel text-lg sm:text-2xl font-black text-amber-700 dark:text-amber-400 tabular-nums block mt-0.5">
-            {stats.winRate}%
+          <span className="font-cinzel text-base sm:text-xl font-black text-amber-700 dark:text-amber-400 tabular-nums block mt-0.5">
+            {formatWinRate(stats)}
           </span>
         </div>
       </div>
+
+      {/* Points Breakdown */}
+      {(() => {
+        const norm = normalizePlayerStats(stats);
+        return (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-stone-50 dark:bg-[#0b0d14] border border-stone-200 dark:border-neutral-800 text-xs font-mono tabular-nums text-stone-600 dark:text-neutral-400">
+            <span>
+              PF {norm.pointsFor} · PA {norm.pointsAgainst}
+            </span>
+            <span>
+              PD{' '}
+              <strong
+                className={
+                  norm.pointDiff > 0
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : norm.pointDiff < 0
+                    ? 'text-red-600 dark:text-red-400'
+                    : ''
+                }
+              >
+                {formatPointDiff(norm.pointDiff)}
+              </strong>{' '}
+              · Avg{' '}
+              <strong
+                className={
+                  norm.avgPointDiff > 0
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : norm.avgPointDiff < 0
+                    ? 'text-red-600 dark:text-red-400'
+                    : ''
+                }
+              >
+                {formatAvgPointDiff(norm)}
+              </strong>
+            </span>
+          </div>
+        );
+      })()}
 
       {/* Win Rate Progress Bar */}
       <div className="w-full bg-stone-200 dark:bg-neutral-800/80 rounded-full h-1.5 overflow-hidden">
         <div
           className="bg-gradient-to-r from-amber-500 to-amber-400 dark:to-amber-300 h-full rounded-full transition-all duration-500"
-          style={{ width: `${stats.winRate}%` }}
+          style={{ width: `${normalizePlayerStats(stats).winRate}%` }}
         />
       </div>
 
@@ -246,7 +291,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
   const allMatches = getMatchHistory();
   const sessions = getSessions();
   const monthSessionIds = new Set(
-    sessions.filter((s) => s.month === activeMonth).map((s) => s.id)
+    sessions.filter((s) => (getManilaMonthKey(s.date) || s.month) === activeMonth).map((s) => s.id)
   );
 
   // Filter matches involving currentPlayer
@@ -928,8 +973,8 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
                   </div>
                   <div className="p-2 rounded-lg bg-white dark:bg-[#141724] border border-stone-200 dark:border-transparent">
                     <span className="text-[11px] font-mono text-amber-700 dark:text-amber-400 block">WIN %</span>
-                    <span className="font-cinzel text-lg font-black text-amber-700 dark:text-amber-400 tabular-nums">
-                      {currentStats.winRate}%
+                    <span className="font-cinzel text-base sm:text-lg font-black text-amber-700 dark:text-amber-400 tabular-nums">
+                      {formatWinRate(currentStats)}
                     </span>
                   </div>
                 </div>
@@ -985,8 +1030,8 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
                   </div>
                   <div className="p-2 rounded-lg bg-white dark:bg-[#141724] border border-stone-200 dark:border-transparent">
                     <span className="text-[11px] font-mono text-amber-700 dark:text-amber-400 block">WIN %</span>
-                    <span className="font-cinzel text-lg font-black text-amber-700 dark:text-amber-400 tabular-nums">
-                      {monthlyStats.winRate}%
+                    <span className="font-cinzel text-base sm:text-lg font-black text-amber-700 dark:text-amber-400 tabular-nums">
+                      {formatWinRate(monthlyStats)}
                     </span>
                   </div>
                 </div>

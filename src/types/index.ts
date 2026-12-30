@@ -58,8 +58,11 @@ export interface PlayerStats {
   totalGames: number;
   totalWins: number;
   totalLoses: number;
-  winRate: number; // percentage 0-100
-  pointDiff?: number; // cumulative points scored minus points conceded
+  winRate: number; // full-precision percentage 0-100 (round only for display)
+  pointsFor?: number; // sum of points scored by player's team
+  pointsAgainst?: number; // sum of points scored by opposing teams
+  pointDiff?: number; // Total Points For - Total Points Against
+  avgPointDiff?: number; // full-precision Total Point Difference / Total Matches Played
 }
 
 export interface Player {
@@ -145,18 +148,22 @@ export interface GamemakerAuth {
   gamemakerName: string;
 }
 
+export type SessionLifecycleStatus = 'active' | 'completed' | 'cancelled';
+
 export interface QueueSession {
   id: string;
   code: string;
   name: string;
   date: string;
-  month: string; // e.g. "2026-11"
+  month: string; // YYYY-MM based on Asia/Manila (Philippine Standard Time)
   qrCodeUrl: string;
   courtCount: number;
   isActive: boolean;
+  status?: SessionLifecycleStatus; // 'completed' counts for monthly eligibility; 'cancelled' never counts
   reapingStatus?: ReapingQueueStatus; // 'open' = Reaping is Open, 'closed' = Reaping has Ended, 'full' = The Arena is Full
   totalMatchesPlayed: number;
-  tributesPresent: string[]; // player IDs
+  tributesPresent: string[]; // registered/checked-in player IDs
+  attendedPlayerIds?: string[]; // verified attendance player IDs (separate from registrations & match count)
 }
 
 export interface SponsorGiftPayload {

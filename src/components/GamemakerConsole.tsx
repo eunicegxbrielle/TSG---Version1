@@ -33,6 +33,7 @@ import {
   QueueSession,
   ReapingQueueStatus,
   CATEGORY_TO_DISTRICT,
+  SessionLifecycleStatus,
 } from '../types';
 import {
   assignPlayersToCourt,
@@ -47,7 +48,18 @@ import {
   deletePreReadyMatch,
   deployPreReadyMatchToCourt,
   getCurrentPlayer,
+  setSessionLifecycleStatus,
+  setPlayerSessionAttendance,
 } from '../utils/storage';
+import {
+  MINIMUM_MONTHLY_SESSIONS,
+  formatManilaDate,
+  formatMonthLabel,
+  getManilaMonthKey,
+  getPlayerAttendedCompletedSessionIdsInMonth,
+  getSessionLifecycleStatus,
+  getSessionVerifiedAttendees,
+} from '../utils/ranking';
 import {
   playCannonBoom,
   playMockingjayWhistle,
@@ -110,6 +122,7 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
   const [showNewSessionModal, setShowNewSessionModal] = useState(false);
   const [newSessionName, setNewSessionName] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
+  const [attendanceSessionId, setAttendanceSessionId] = useState<string>(activeSession.id);
 
   // Elapsed timer ticker for live matches
   const [, setTick] = useState(0);
@@ -1386,6 +1399,173 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
           </>
         )}
       </div>
+
+      {/* Session Lifecycle Status & Verified Attendance Manager */}
+      {(() => {
+        const allSessionsList = [...getSessions()].sort(
+          (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+        );
+        const managedSession =
+          allSessionsList.find((s) => s.id === attendanceSessionId) || activeSession;
+        const managedStatus = getSessionLifecycleStatus(managedSession);
+        const managedMonthKey = getManilaMonthKey(managedSession.date) || managedSession.month;
+        const verifiedSet = new Set(getSessionVerifiedAttendees(managedSession));
+        const rawAttendeeSet = new Set(
+          managedSession.attendedPlayerIds ?? managedSession.tributesPresent ?? []
+        );
+
+        const handleStatusChange = (next: SessionLifecycleStatus) => {
+          setSessionLifecycleStatus(managedSession.id, next);
+          onDataUpdated();
+        };
+
+        const handleToggleAttendance = (playerId: string, currentlyPresent: boolean) => {
+          setPlayerSessionAttendance(managedSession.id, playerId, !currentlyPresent);
+          onDataUpdated();
+        };
+
+        return (
+          <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#12141c] border border-stone-200 dark:border-amber-900/40 shadow-sm dark:shadow-xl space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-stone-200 dark:border-neutral-800 pb-4">
+              <div className="space-y-1">
+                <span className="text-xs font-mono uppercase tracking-widest text-amber-700 dark:text-amber-400 font-bold block">
+                  Monthly Ranking Eligibility · Asia/Manila
+                </span>
+                <h3 className="font-cinzel text-lg font-bold text-stone-900 dark:text-amber-100">
+                  Session Status &amp; Verified Attendance
+                </h3>
+                <p className="text-xs sm:text-sm text-stone-600 dark:text-neutral-400">
+                  Only <strong>Completed</strong> sessions with verified attendance count toward the{' '}
+                  {MINIMUM_MONTHLY_SESSIONS}-session monthly requirement. Cancelled sessions and
+                  unattended registrations never count.
+                </p>
+              </div>
+
+              <div className="w-full sm:w-72 shrink-0">
+                <label className="block text-xs font-mono text-stone-600 dark:text-neutral-400 mb-1">
+                  Manage Session
+                </label>
+                <select
+                  value={managedSession.id}
+                  onChange={(e) => setAttendanceSessionId(e.target.value)}
+                  className="w-full min-h-[44px] px-3 py-2 bg-stone-50 dark:bg-[#151824] border border-stone-300 dark:border-amber-900/60 rounded-xl text-base sm:text-sm text-stone-900 dark:text-amber-200 font-medium focus:outline-none focus:border-amber-500"
+                >
+                  {allSessionsList.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} ({formatManilaDate(s.date)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Lifecycle Status Switcher */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-xs font-mono text-stone-600 dark:text-neutral-400">
+                Session Date: <strong className="text-stone-900 dark:text-neutral-200">{formatManilaDate(managedSession.date)}</strong>{' '}
+                · Month: <strong className="text-stone-900 dark:text-neutral-200">{formatMonthLabel(managedMonthKey)}</strong>{' '}
+                · Verified Present:{' '}
+                <strong className="text-amber-700 dark:text-amber-300 tabular-nums">
+                  {verifiedSet.size}
+                </strong>
+              </div>
+
+              <div className="grid grid-cols-3 sm:inline-flex gap-1 p-1 rounded-xl bg-stone-100 dark:bg-[#0e1017] border border-stone-200 dark:border-neutral-800">
+                {(['active', 'completed', 'cancelled'] as SessionLifecycleStatus[]).map((st) => {
+                  const isActive = managedStatus === st;
+                  const activeCls =
+                    st === 'completed'
+                      ? 'bg-emerald-600 text-white font-bold'
+                      : st === 'cancelled'
+                      ? 'bg-red-600 text-white font-bold'
+                      : 'bg-amber-500 text-black font-bold';
+                  return (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => handleStatusChange(st)}
+                      className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-mono uppercase transition-colors ${
+                        isActive
+                          ? activeCls
+                          : 'text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white'
+                      }`}
+                    >
+                      {st}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {managedStatus === 'cancelled' && (
+              <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/60 text-xs sm:text-sm text-red-800 dark:text-red-300">
+                Cancelled sessions are excluded from monthly eligibility and match totals.
+              </div>
+            )}
+
+            {/* Player Attendance Toggle Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {allTributes.map((player) => {
+                const isMarkedPresent = rawAttendeeSet.has(player.id);
+                const monthlyCompletedCount = getPlayerAttendedCompletedSessionIdsInMonth(
+                  player.id,
+                  allSessionsList,
+                  managedMonthKey
+                ).length;
+                const isQualified = monthlyCompletedCount >= MINIMUM_MONTHLY_SESSIONS;
+
+                return (
+                  <button
+                    key={player.id}
+                    type="button"
+                    onClick={() => handleToggleAttendance(player.id, isMarkedPresent)}
+                    className={`min-h-[60px] p-3 rounded-xl border text-left flex items-center justify-between gap-2.5 transition-all ${
+                      isMarkedPresent && managedStatus !== 'cancelled'
+                        ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-400 dark:border-emerald-700/60'
+                        : 'bg-stone-50 dark:bg-[#151722] border-stone-200 dark:border-neutral-800 hover:border-stone-300 dark:hover:border-neutral-700'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <TributeAvatar
+                        name={player.name}
+                        avatarUrl={player.avatarUrl}
+                        size="xs"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-stone-900 dark:text-neutral-100 truncate">
+                          {player.name}
+                        </div>
+                        <div className="text-xs font-mono tabular-nums text-stone-600 dark:text-neutral-400">
+                          {monthlyCompletedCount}/{MINIMUM_MONTHLY_SESSIONS} completed ·{' '}
+                          <span
+                            className={
+                              isQualified
+                                ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                                : 'text-amber-700 dark:text-amber-400'
+                            }
+                          >
+                            {isQualified ? 'QUALIFIED' : 'PROVISIONAL'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`px-2 py-1 rounded-lg text-[11px] font-mono font-bold uppercase shrink-0 border ${
+                        isMarkedPresent
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-white dark:bg-[#0e1017] text-stone-600 dark:text-neutral-400 border-stone-300 dark:border-neutral-700'
+                      }`}
+                    >
+                      {isMarkedPresent ? 'Present' : 'Absent'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Score Entry Modal - Terminology: Arena Results */}
       {scoringCourt && scoringCourt.currentMatch && (

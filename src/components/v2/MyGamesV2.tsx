@@ -11,6 +11,13 @@ import {
   updatePlayerProfile,
 } from '../../utils/storage';
 import { TributeAvatar, resolvePlayerAvatar } from '../TributeAvatar';
+import {
+  formatAvgPointDiff,
+  formatPointDiff,
+  formatWinRate,
+  getManilaMonthKey,
+  normalizePlayerStats,
+} from '../../utils/ranking';
 
 interface MyGamesV2Props {
   currentPlayer: Player | null;
@@ -103,11 +110,49 @@ const MinimalStatBlock: React.FC<{
         </div>
         <div className="px-1">
           <span className="text-xs text-stone-600 dark:text-neutral-400 block">Win %</span>
-          <span className="font-cinzel text-xl font-bold text-amber-700 dark:text-amber-300 tabular-nums">
-            {stats.winRate}%
+          <span className="font-cinzel text-lg sm:text-xl font-bold text-amber-700 dark:text-amber-300 tabular-nums">
+            {formatWinRate(stats)}
           </span>
         </div>
       </div>
+
+      {/* Points Breakdown */}
+      {(() => {
+        const norm = normalizePlayerStats(stats);
+        return (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-stone-50 dark:bg-white/[0.03] border border-stone-200/80 dark:border-white/[0.06] text-xs font-mono tabular-nums text-stone-600 dark:text-neutral-400">
+            <span>
+              PF {norm.pointsFor} · PA {norm.pointsAgainst}
+            </span>
+            <span>
+              PD{' '}
+              <strong
+                className={
+                  norm.pointDiff > 0
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : norm.pointDiff < 0
+                    ? 'text-red-600 dark:text-red-400'
+                    : ''
+                }
+              >
+                {formatPointDiff(norm.pointDiff)}
+              </strong>{' '}
+              · Avg{' '}
+              <strong
+                className={
+                  norm.avgPointDiff > 0
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : norm.avgPointDiff < 0
+                    ? 'text-red-600 dark:text-red-400'
+                    : ''
+                }
+              >
+                {formatAvgPointDiff(norm)}
+              </strong>
+            </span>
+          </div>
+        );
+      })()}
 
       {/* Uncluttered Sponsor's Gifts summary (top first, 0-count hidden) */}
       <div className="space-y-1.5">
@@ -167,7 +212,9 @@ export const MyGamesV2: React.FC<MyGamesV2Props> = ({
 
   const allMatches = getMatchHistory();
   const sessions = getSessions();
-  const monthSessionIds = new Set(sessions.filter((s) => s.month === activeMonth).map((s) => s.id));
+  const monthSessionIds = new Set(
+    sessions.filter((s) => (getManilaMonthKey(s.date) || s.month) === activeMonth).map((s) => s.id)
+  );
   const playerInvolves = (m: CourtMatch) =>
     m.team1.player1.id === currentPlayer.id ||
     m.team1.player2?.id === currentPlayer.id ||
@@ -633,8 +680,8 @@ export const MyGamesV2: React.FC<MyGamesV2Props> = ({
                   </div>
                   <div>
                     <span className="text-xs text-stone-500 dark:text-neutral-500 block">Win %</span>
-                    <span className="font-cinzel text-lg font-bold text-amber-700 dark:text-amber-300 tabular-nums">
-                      {currentStats.winRate}%
+                    <span className="font-cinzel text-base sm:text-lg font-bold text-amber-700 dark:text-amber-300 tabular-nums">
+                      {formatWinRate(currentStats)}
                     </span>
                   </div>
                 </div>
@@ -673,8 +720,8 @@ export const MyGamesV2: React.FC<MyGamesV2Props> = ({
                   </div>
                   <div>
                     <span className="text-xs text-stone-500 dark:text-neutral-500 block">Win %</span>
-                    <span className="font-cinzel text-lg font-bold text-amber-700 dark:text-amber-300 tabular-nums">
-                      {monthlyStats.winRate}%
+                    <span className="font-cinzel text-base sm:text-lg font-bold text-amber-700 dark:text-amber-300 tabular-nums">
+                      {formatWinRate(monthlyStats)}
                     </span>
                   </div>
                 </div>

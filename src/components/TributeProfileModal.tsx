@@ -18,6 +18,12 @@ import {
   getPlayerPreviousSessionRanks,
   updatePlayerProfile,
 } from '../utils/storage';
+import {
+  formatAvgPointDiff,
+  formatManilaDate,
+  formatPointDiff,
+  formatWinRate,
+} from '../utils/ranking';
 
 interface TributeProfileModalProps {
   isOpen: boolean;
@@ -29,20 +35,7 @@ interface TributeProfileModalProps {
   onSignOut?: () => void;
 }
 
-const formatSessionDate = (isoDate: string): string => {
-  const parsed = new Date(isoDate);
-  if (Number.isNaN(parsed.getTime())) return isoDate;
-  return parsed.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-};
-
-const formatPointDiff = (diff: number = 0): string => {
-  if (diff > 0) return `+${diff}`;
-  return `${diff}`;
-};
+const formatSessionDate = (isoDate: string): string => formatManilaDate(isoDate);
 
 export const TributeProfileModal: React.FC<TributeProfileModalProps> = ({
   isOpen,
@@ -249,8 +242,8 @@ export const TributeProfileModal: React.FC<TributeProfileModalProps> = ({
                   <span className="text-xs font-mono text-amber-700 dark:text-amber-400 block">
                     Win Rate
                   </span>
-                  <span className="font-cinzel text-xl font-black text-amber-700 dark:text-amber-300 tabular-nums">
-                    {player.stats.winRate}%
+                  <span className="font-cinzel text-lg sm:text-xl font-black text-amber-700 dark:text-amber-300 tabular-nums">
+                    {formatWinRate(player.stats)}
                   </span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-[#0b0d14] border border-stone-200 dark:border-neutral-800">
@@ -329,12 +322,17 @@ export const TributeProfileModal: React.FC<TributeProfileModalProps> = ({
                               </div>
                               <div className="text-xs font-mono text-stone-500 dark:text-neutral-400 tabular-nums mt-0.5">
                                 {formatSessionDate(entry.sessionDate)} · {entry.stats.totalWins}W-{entry.stats.totalLoses}L ·{' '}
-                                {entry.stats.winRate}% · {formatPointDiff(entry.stats.pointDiff)} Pt
+                                {formatWinRate(entry.stats)} · {formatPointDiff(entry.stats.pointDiff ?? 0)} PD (Avg {formatAvgPointDiff(entry.stats)})
                               </div>
                             </div>
                             <div className="text-right shrink-0">
                               <span className="font-cinzel text-base font-extrabold text-amber-700 dark:text-amber-300 tabular-nums">
                                 #{entry.rank}
+                                {entry.isTied && (
+                                  <span className="ml-1 text-[11px] font-mono font-semibold text-amber-600 dark:text-amber-400">
+                                    TIE
+                                  </span>
+                                )}
                               </span>
                               <span className="text-xs font-mono text-stone-500 dark:text-neutral-400 block tabular-nums">
                                 of {entry.totalParticipants}
