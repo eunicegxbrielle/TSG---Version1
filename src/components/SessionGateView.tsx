@@ -107,14 +107,18 @@ export const SessionGateView: React.FC<SessionGateViewProps> = ({
           const canvas = canvasRef.current;
           if (!vid || !canvas || !streamRef.current) return;
 
-          if (vid.readyState === vid.HAVE_ENOUGH_DATA) {
-            canvas.width = vid.videoWidth;
-            canvas.height = vid.videoHeight;
+          if (vid.readyState === vid.HAVE_ENOUGH_DATA && vid.videoWidth > 0 && vid.videoHeight > 0) {
+            const maxDim = 960;
+            const scale = Math.min(1, maxDim / Math.max(vid.videoWidth, vid.videoHeight));
+            canvas.width = Math.round(vid.videoWidth * scale);
+            canvas.height = Math.round(vid.videoHeight * scale);
             const ctx = canvas.getContext('2d', { willReadFrequently: true });
             if (ctx) {
               ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
               const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-              const decoded = jsQR(imageData.data, imageData.width, imageData.height);
+              const decoded = jsQR(imageData.data, imageData.width, imageData.height, {
+                inversionAttempts: 'attemptBoth',
+              });
               if (decoded && decoded.data) {
                 const matched = attemptEnterWithPayload(decoded.data);
                 if (matched) return;
@@ -142,17 +146,21 @@ export const SessionGateView: React.FC<SessionGateViewProps> = ({
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          setError('Could not inspect QR image.');
-          return;
-        }
-        ctx.drawImage(img, 0, 0);
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const decoded = jsQR(imageData.data, imageData.width, imageData.height);
+        const decodeAtScale = (maxDim: number) => {
+          const canvas = document.createElement('canvas');
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (!ctx) return null;
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          return jsQR(imageData.data, imageData.width, imageData.height, {
+            inversionAttempts: 'attemptBoth',
+          });
+        };
+
+        const decoded = decodeAtScale(1200) || decodeAtScale(2000);
         if (decoded && decoded.data) {
           attemptEnterWithPayload(decoded.data);
         } else {

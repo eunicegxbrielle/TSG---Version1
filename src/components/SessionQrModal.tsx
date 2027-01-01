@@ -1,7 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Copy, Check, QrCode, Calendar, Users, ExternalLink } from 'lucide-react';
 import { QueueSession } from '../types';
-import { getSessions, setActiveSessionId } from '../utils/storage';
+import {
+  buildSessionShareUrl,
+  generateSessionQrDataUrl,
+  getSessions,
+  setActiveSessionId,
+} from '../utils/storage';
 
 interface SessionQrModalProps {
   isOpen: boolean;
@@ -19,11 +24,39 @@ export const SessionQrModal: React.FC<SessionQrModalProps> = ({
   const [copied, setCopied] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [viewHistory, setViewHistory] = useState(false);
+  const [liveQrUrl, setLiveQrUrl] = useState<string>(activeSession.qrCodeUrl || '');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    setLiveQrUrl(activeSession.qrCodeUrl || '');
+    generateSessionQrDataUrl(activeSession, 400)
+      .then((dataUrl) => {
+        if (!cancelled) {
+          setLiveQrUrl(dataUrl);
+        }
+      })
+      .catch(() => {
+        // Keep fallback qrCodeUrl if generation fails
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    isOpen,
+    activeSession.id,
+    activeSession.code,
+    activeSession.name,
+    activeSession.date,
+    activeSession.courtCount,
+    activeSession.qrCodeUrl,
+  ]);
 
   if (!isOpen) return null;
 
   const allSessions = getSessions();
-  const sessionUrl = `${window.location.origin}/?session=${activeSession.id}`;
+  const sessionUrl = buildSessionShareUrl(activeSession);
+  const displayedQrUrl = liveQrUrl || activeSession.qrCodeUrl;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(sessionUrl).then(() => {
@@ -76,9 +109,9 @@ export const SessionQrModal: React.FC<SessionQrModalProps> = ({
           <div className="space-y-4 text-center">
             {/* The QR Code Container */}
             <div className="p-3 sm:p-4 bg-amber-50 rounded-2xl border-2 border-amber-500/80 inline-block shadow-lg dark:shadow-xl dark:shadow-amber-950/40">
-              {activeSession.qrCodeUrl ? (
+              {displayedQrUrl ? (
                 <img
-                  src={activeSession.qrCodeUrl}
+                  src={displayedQrUrl}
                   alt={`QR Code for ${activeSession.name}`}
                   className="w-44 h-44 sm:w-52 sm:h-52 mx-auto object-contain"
                 />

@@ -76,6 +76,7 @@ export const Version2App: React.FC<Version2AppProps> = ({
     getEnteredReapingSessionId()
   );
   const [pendingUrlSessionId, setPendingUrlSessionId] = useState<string | null>(null);
+  const [pendingUrlPayload, setPendingUrlPayload] = useState<string | null>(null);
 
   // Modals
   const [isPlayerModalOpen, setIsPlayerModalOpen] = useState(false);
@@ -205,10 +206,17 @@ export const Version2App: React.FC<Version2AppProps> = ({
       const params = new URLSearchParams(window.location.search);
       const urlSession = params.get('session');
       if (urlSession) {
+        const fullUrlPayload = window.location.href;
         setPendingUrlSessionId(urlSession);
+        setPendingUrlPayload(fullUrlPayload);
         const existingPlayer = getCurrentPlayer();
         if (existingPlayer) {
-          resolveAndEnterSessionByCodeOrQr(urlSession, existingPlayer.id);
+          const res = resolveAndEnterSessionByCodeOrQr(fullUrlPayload, existingPlayer.id);
+          if (res.success) {
+            setPendingUrlSessionId(null);
+            setPendingUrlPayload(null);
+            window.history.replaceState({}, '', window.location.pathname);
+          }
         }
       }
 
@@ -281,12 +289,17 @@ export const Version2App: React.FC<Version2AppProps> = ({
 
   const handleLandingAuthenticated = (player: Player) => {
     setCurrentPlayer(player);
-    if (pendingUrlSessionId) {
-      const res = resolveAndEnterSessionByCodeOrQr(pendingUrlSessionId, player.id);
+    if (pendingUrlPayload || pendingUrlSessionId) {
+      const res = resolveAndEnterSessionByCodeOrQr(
+        pendingUrlPayload || pendingUrlSessionId || '',
+        player.id
+      );
       if (res.success && res.session) {
         setEnteredSessionId(res.session.id);
         setPendingUrlSessionId(null);
+        setPendingUrlPayload(null);
         setActiveTab('queue');
+        window.history.replaceState({}, '', window.location.pathname);
       }
     }
     refreshData();
@@ -295,6 +308,7 @@ export const Version2App: React.FC<Version2AppProps> = ({
   const handleSessionEntered = (sess: QueueSession) => {
     setEnteredSessionId(sess.id);
     setPendingUrlSessionId(null);
+    setPendingUrlPayload(null);
     setActiveTab('queue');
     refreshData();
   };

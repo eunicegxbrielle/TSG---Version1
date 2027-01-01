@@ -1358,6 +1358,125 @@ export function setActiveSessionId(sessionId: string): void {
   localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION_ID, sessionId);
 }
 
+export function buildSessionShareUrl(
+  session: Pick<QueueSession, 'id' | 'code' | 'name' | 'date' | 'courtCount'>,
+  origin?: string
+): string {
+  const baseOrigin =
+    origin || (typeof window !== 'undefined' ? window.location.origin : 'https://theshuttlegames.app');
+  const url = new URL('/', baseOrigin);
+  url.searchParams.set('session', session.id);
+  if (session.code) {
+    url.searchParams.set('code', session.code);
+  }
+  if (session.name) {
+    url.searchParams.set('name', session.name.trim().slice(0, 80));
+  }
+  if (session.date) {
+    const parsedDate = new Date(session.date);
+    if (!Number.isNaN(parsedDate.getTime())) {
+      url.searchParams.set('date', parsedDate.toISOString());
+    }
+  }
+  if (typeof session.courtCount === 'number' && Number.isFinite(session.courtCount)) {
+    const clampedCourts = Math.max(1, Math.min(20, Math.round(session.courtCount)));
+    url.searchParams.set('courts', String(clampedCourts));
+  }
+  return url.toString();
+}
+
+export async function generateSessionQrDataUrl(
+  session: Pick<QueueSession, 'id' | 'code' | 'name' | 'date' | 'courtCount'>,
+  width: number = 400
+): Promise<string> {
+  const sessionUrl = buildSessionShareUrl(session);
+  return QRCode.toDataURL(sessionUrl, {
+    width,
+    margin: 2,
+    errorCorrectionLevel: 'M',
+    color: {
+      dark: '#111827',
+      light: '#fef3c7',
+    },
+  });
+}
+
+function parseSessionPayloadFromInput(rawInput: string): {
+  sessionId: string;
+  code?: string;
+  name?: string;
+  date?: string;
+  month?: string;
+  courtCount?: number;
+  hasUrlMetadata: boolean;
+} {
+  const trimmed = rawInput.trim().replace(/^["']+|["']+$/g, '');
+  let sessionId = trimmed;
+  let code: string | undefined;
+  let name: string | undefined;
+  let date: string | undefined;
+  let month: string | undefined;
+  let courtCount: number | undefined;
+  let hasUrlMetadata = false;
+
+  try {
+    const looksLikeUrl =
+      /^https?:\/\//i.test(trimmed) ||
+      trimmed.startsWith('/?') ||
+      trimmed.startsWith('?') ||
+      trimmed.includes('session=');
+
+    if (looksLikeUrl) {
+      const baseOrigin =
+        typeof window !== 'undefined' ? window.location.origin : 'https://theshuttlegames.app';
+      const urlCandidate =
+        /^https?:\/\//i.test(trimmed)
+          ? trimmed
+          : trimmed.startsWith('?')
+            ? `${baseOrigin}/${trimmed}`
+            : trimmed.startsWith('/')
+              ? `${baseOrigin}${trimmed}`
+              : `${baseOrigin}/?${trimmed.replace(/^\?+/, '')}`;
+
+      const parsedUrl = new URL(urlCandidate);
+      const fromSession = parsedUrl.searchParams.get('session')?.trim();
+      const fromCode = parsedUrl.searchParams.get('code')?.trim();
+      const fromName = parsedUrl.searchParams.get('name')?.trim();
+      const fromDate = parsedUrl.searchParams.get('date')?.trim();
+      const fromMonth = parsedUrl.searchParams.get('month')?.trim();
+      const fromCourts = parsedUrl.searchParams.get('courts')?.trim();
+
+      if (fromSession) {
+        sessionId = fromSession;
+      } else if (fromCode) {
+        sessionId = fromCode;
+      }
+      if (fromCode) code = fromCode.slice(0, 40).toUpperCase();
+      if (fromName) name = fromName.slice(0, 80);
+      if (fromDate) {
+        const parsedDate = new Date(fromDate);
+        if (!Number.isNaN(parsedDate.getTime())) {
+          date = parsedDate.toISOString();
+        }
+      }
+      if (fromMonth && /^\d{4}-\d{2}$/.test(fromMonth)) {
+        month = fromMonth;
+      }
+      if (fromCourts) {
+        const parsedCourts = Number.parseInt(fromCourts, 10);
+        if (Number.isFinite(parsedCourts) && parsedCourts >= 1 && parsedCourts <= 20) {
+          courtCount = parsedCourts;
+        }
+      }
+      hasUrlMetadata = Boolean(fromSession && (fromCode || fromName));
+    }
+  } catch {
+    // Fallback to raw trimmed string
+  }
+
+  return { sessionId, code, name, date, month, courtCount, hasUrlMetadata };
+}
+
 export function resolveAndEnterSessionByCodeOrQr(
   rawInput: string,
   playerId?: string
@@ -1367,26 +1486,42 @@ export function resolveAndEnterSessionByCodeOrQr(
     return { success: false, error: 'Please enter a Game Code or scan a Reaping QR code.' };
   }
 
-  let candidate = trimmed;
-  try {
-    if (/^https?:\/\//i.test(trimmed) || trimmed.includes('session=')) {
-      const parsedUrl = trimmed.startsWith('http')
-        ? new URL(trimmed)
-        : new URL(trimmed, window.location.origin);
-      const fromParam = parsedUrl.searchParams.get('session');
-      if (fromParam) {
-        candidate = fromParam.trim();
-      }
-    }
-  } catch {
-    // Fallback to raw trimmed string
-  }
-
-  const normalized = candidate.toUpperCase();
+  const parsed = parseSessionPayloadFromInput(trimmed);
+  const normalizedId = parsed.sessionId.toUpperCase();
+  const normalizedCode = parsed.code?.toUpperCase();
   const sessions = getSessions();
-  const matched = sessions.find(
-    (s) => s.id.toUpperCase() === normalized || s.code.toUpperCase() === normalized
-  );
+  let matched = sessions.find((s) => {
+    const sId = s.id.toUpperCase();
+    const sCode = s.code.toUpperCase();
+    if (sId === normalizedId || sCode === normalizedId) return true;
+    if (normalizedCode && (sId === normalizedCode || sCode === normalizedCode)) return true;
+    return false;
+  });
+
+  // If the scanned QR carries self-contained session details (e.g. newly created on
+  // another device, browser, or preview/shared URL), reconstruct and store it locally.
+  const isValidSessionToken = /^[A-Z0-9_-]{4,64}$/i.test(parsed.sessionId);
+  if (!matched && parsed.hasUrlMetadata && isValidSessionToken) {
+    const safeDate = parsed.date || new Date().toISOString();
+    const safeMonth = parsed.month || getManilaMonthKey(safeDate);
+    const reconstructed: QueueSession = {
+      id: normalizedId,
+      code: (parsed.code || normalizedId).slice(0, 40).toUpperCase(),
+      name: parsed.name || parsed.code || normalizedId,
+      date: safeDate,
+      month: safeMonth,
+      qrCodeUrl: '',
+      courtCount: parsed.courtCount || 4,
+      isActive: true,
+      status: 'active',
+      reapingStatus: 'open',
+      totalMatchesPlayed: 0,
+      tributesPresent: [],
+      attendedPlayerIds: [],
+    };
+    sessions.unshift(reconstructed);
+    matched = reconstructed;
+  }
 
   if (!matched) {
     return {
@@ -1396,7 +1531,7 @@ export function resolveAndEnterSessionByCodeOrQr(
   }
 
   sessions.forEach((s) => {
-    s.isActive = s.id === matched.id;
+    s.isActive = s.id === matched!.id;
   });
 
   if (playerId) {
@@ -1430,26 +1565,29 @@ export async function createNewSession(name: string, courtCount: number = 4): Pr
   const id = `SHUTTLE-${Date.now().toString(36).toUpperCase()}`;
   const code = `SHUTTLE-${Math.floor(100 + Math.random() * 900)}`;
   const now = new Date();
+  const dateIso = now.toISOString();
   const month = getManilaMonthKey(now);
-  const sessionUrl = `${window.location.origin}/?session=${id}`;
+  const safeCourts = Math.max(1, Math.min(20, Math.round(courtCount)));
 
-  const qrCodeUrl = await QRCode.toDataURL(sessionUrl, {
-    width: 360,
-    margin: 2,
-    color: {
-      dark: '#111827',
-      light: '#fef3c7',
+  const qrCodeUrl = await generateSessionQrDataUrl(
+    {
+      id,
+      code,
+      name: name.trim(),
+      date: dateIso,
+      courtCount: safeCourts,
     },
-  });
+    400
+  );
 
   const newSession: QueueSession = {
     id,
     code,
-    name,
-    date: now.toISOString(),
+    name: name.trim(),
+    date: dateIso,
     month,
     qrCodeUrl,
-    courtCount,
+    courtCount: safeCourts,
     isActive: true,
     status: 'active',
     reapingStatus: 'open',
