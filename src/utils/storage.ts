@@ -1148,6 +1148,107 @@ export function resetTributePasswordByGamemaker(params: {
   return { success: true, player: players[playerIdx] };
 }
 
+/**
+ * Permanently deletes a registered player account and cleans up their credentials,
+ * queue entry, staged pre-ready matches, and session attendance references.
+ */
+export function deleteTributeAccountByGamemaker(
+  playerId: string
+): { success: boolean; deletedPlayer?: Player; error?: string } {
+  const players = getTributes();
+  const target = players.find((p) => p.id === playerId);
+  if (!target) {
+    return { success: false, error: 'Registered player not found.' };
+  }
+
+  // Prevent removing a player who is currently playing an active match on a court
+  const courts = getCourts();
+  const activeCourt = courts.find((court) => {
+    const m = court.currentMatch;
+    if (!m || court.status === 'available') return false;
+    return (
+      m.team1.player1.id === playerId ||
+      m.team1.player2?.id === playerId ||
+      m.team2.player1.id === playerId ||
+      m.team2.player2?.id === playerId
+    );
+  });
+  if (activeCourt) {
+    return {
+      success: false,
+      error: `${target.name} is currently playing on ${activeCourt.name}. Conclude that match before deleting their account.`,
+    };
+  }
+
+  // Remove player record
+  const updatedPlayers = players.filter((p) => p.id !== playerId);
+  saveTributes(updatedPlayers);
+
+  // Remove stored login credentials for this player
+  const creds = getTributeCredentials();
+  let credsChanged = false;
+  Object.keys(creds).forEach((usernameKey) => {
+    if (creds[usernameKey].playerId === playerId) {
+      delete creds[usernameKey];
+      credsChanged = true;
+    }
+  });
+  if (credsChanged) {
+    saveTributeCredentials(creds);
+  }
+
+  // Remove from queue and re-index positions
+  const queue = getQueue();
+  const filteredQueue = queue
+    .filter((entry) => entry.playerId !== playerId)
+    .map((entry, idx) => ({ ...entry, position: idx + 1 }));
+  if (filteredQueue.length !== queue.length) {
+    saveQueue(filteredQueue);
+  }
+
+  // Remove any staged pre-ready matches involving this player
+  const preReady = getPreReadyMatches();
+  const filteredPreReady = preReady.filter(
+    (m) =>
+      m.team1.player1.id !== playerId &&
+      m.team1.player2?.id !== playerId &&
+      m.team2.player1.id !== playerId &&
+      m.team2.player2?.id !== playerId
+  );
+  if (filteredPreReady.length !== preReady.length) {
+    savePreReadyMatches(filteredPreReady);
+  }
+
+  // Remove from session attendance arrays
+  const sessions = getSessions();
+  let sessionsChanged = false;
+  sessions.forEach((sess) => {
+    const prevPresent = sess.tributesPresent || [];
+    const nextPresent = prevPresent.filter((id) => id !== playerId);
+    if (nextPresent.length !== prevPresent.length) {
+      sess.tributesPresent = nextPresent;
+      sessionsChanged = true;
+    }
+    if (Array.isArray(sess.attendedPlayerIds)) {
+      const nextAttended = sess.attendedPlayerIds.filter((id) => id !== playerId);
+      if (nextAttended.length !== sess.attendedPlayerIds.length) {
+        sess.attendedPlayerIds = nextAttended;
+        sessionsChanged = true;
+      }
+    }
+  });
+  if (sessionsChanged) {
+    saveSessions(sessions);
+  }
+
+  // Sign out if this deleted player is the active signed-in user in this browser
+  if (localStorage.getItem(STORAGE_KEYS.CURRENT_PLAYER_ID) === playerId) {
+    signOutCurrentPlayer();
+  }
+
+  return { success: true, deletedPlayer: target };
+}
+
 export function updatePlayerProfile(
   playerId: string,
   updates: {
@@ -1504,6 +1605,7 @@ export function resolveAndEnterSessionByCodeOrQr(
   if (!matched && parsed.hasUrlMetadata && isValidSessionToken) {
     const safeDate = parsed.date || new Date().toISOString();
     const safeMonth = parsed.month || getManilaMonthKey(safeDate);
+    const safeCourts = parsed.courtCount || 4;
     const reconstructed: QueueSession = {
       id: normalizedId,
       code: (parsed.code || normalizedId).slice(0, 40).toUpperCase(),
@@ -1511,7 +1613,7 @@ export function resolveAndEnterSessionByCodeOrQr(
       date: safeDate,
       month: safeMonth,
       qrCodeUrl: '',
-      courtCount: parsed.courtCount || 4,
+      courtCount: safeCourts,
       isActive: true,
       status: 'active',
       reapingStatus: 'open',
@@ -1520,6 +1622,10 @@ export function resolveAndEnterSessionByCodeOrQr(
       attendedPlayerIds: [],
     };
     sessions.unshift(reconstructed);
+    // Fresh session on this device: clear any stale/seeded queue, live courts, and staged matches
+    saveQueue([]);
+    saveCourts(createEmptyCourts(safeCourts));
+    savePreReadyMatches([]);
     matched = reconstructed;
   }
 
@@ -1559,6 +1665,19 @@ export function resolveAndEnterSessionByCodeOrQr(
   setEnteredReapingSessionId(matched.id);
 
   return { success: true, session: matched };
+}
+
+export function createEmptyCourts(courtCount: number = 4): Court[] {
+  const safeCount = Math.max(1, Math.min(20, Math.round(courtCount)));
+  return Array.from({ length: safeCount }, (_, idx) => {
+    const id = idx + 1;
+    return {
+      id,
+      name: `Arena ${id}`,
+      arenaSubtitle: `Court ${id}`,
+      status: 'available',
+    };
+  });
 }
 
 export async function createNewSession(name: string, courtCount: number = 4): Promise<QueueSession> {
@@ -1602,6 +1721,14 @@ export async function createNewSession(name: string, courtCount: number = 4): Pr
   sessions.unshift(newSession);
   saveSessions(sessions);
   setActiveSessionId(id);
+
+  // Start the newly created session completely empty:
+  // no players in queue, no active court matches, no staged matches,
+  // and players must sign in and enter with the new session's QR/Game Code.
+  saveQueue([]);
+  saveCourts(createEmptyCourts(safeCourts));
+  savePreReadyMatches([]);
+  setEnteredReapingSessionId(null);
 
   return newSession;
 }

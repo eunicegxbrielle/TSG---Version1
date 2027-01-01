@@ -60,6 +60,7 @@ import {
   setPlayerSessionAttendance,
   getTributeCredentialInfoMap,
   resetTributePasswordByGamemaker,
+  deleteTributeAccountByGamemaker,
 } from '../utils/storage';
 import {
   MINIMUM_MONTHLY_SESSIONS,
@@ -134,6 +135,7 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
   const [newSessionName, setNewSessionName] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
   const [attendanceSessionId, setAttendanceSessionId] = useState<string>(activeSession.id);
+  const [showManualAttendance, setShowManualAttendance] = useState<boolean>(false);
 
   // Registered Players & Password Reset state
   const [playerSearch, setPlayerSearch] = useState<string>('');
@@ -150,6 +152,12 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
     tempPassword: string;
   } | null>(null);
   const [copiedTempPassword, setCopiedTempPassword] = useState<boolean>(false);
+  const [deleteTargetPlayer, setDeleteTargetPlayer] = useState<Player | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [directoryMsg, setDirectoryMsg] = useState<{
+    text: string;
+    type: 'success' | 'error';
+  } | null>(null);
 
   // Elapsed timer ticker for live matches
   const [, setTick] = useState(0);
@@ -157,6 +165,10 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
     const timer = setInterval(() => setTick((t) => t + 1), 5000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    setReapingStatus(activeSession.reapingStatus || 'open');
+  }, [activeSession.id, activeSession.reapingStatus]);
 
   const preReadyMatches = getPreReadyMatches();
   const availableCourts = courts.filter((c) => c.status === 'available');
@@ -268,7 +280,19 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
   const handleCreateSessionSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSessionName.trim()) return;
-    await createNewSession(newSessionName.trim(), 4);
+    const created = await createNewSession(newSessionName.trim(), 4);
+    setAttendanceSessionId(created.id);
+    setShowManualAttendance(false);
+    setReapingStatus('open');
+    setAssigningCourtId(null);
+    setSelectedQueuePlayerIds([]);
+    setAssignError(null);
+    setPreReadyT1P1('');
+    setPreReadyT1P2('');
+    setPreReadyT2P1('');
+    setPreReadyT2P2('');
+    setPreReadyTargetCourt(undefined);
+    setPreReadyMsg(null);
     setShowNewSessionModal(false);
     setNewSessionName('');
     onDataUpdated();
@@ -445,10 +469,39 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
       username: res.player.username || resetUsernameInput.trim(),
       tempPassword: resetNewPassword,
     });
-    setPreReadyMsg({
+    setDirectoryMsg({
       text: `Password updated for ${res.player.name} (@${res.player.username}).`,
       type: 'success',
     });
+    onDataUpdated();
+  };
+
+  const handleOpenDeleteModal = (player: Player) => {
+    setDeleteTargetPlayer(player);
+    setDeleteError(null);
+  };
+
+  const handleCloseDeleteModal = () => {
+    setDeleteTargetPlayer(null);
+    setDeleteError(null);
+  };
+
+  const handleConfirmDeleteAccount = () => {
+    if (!deleteTargetPlayer) return;
+    const res = deleteTributeAccountByGamemaker(deleteTargetPlayer.id);
+    if (!res.success || !res.deletedPlayer) {
+      setDeleteError(res.error || 'Could not delete account.');
+      return;
+    }
+
+    setDirectoryMsg({
+      text: `Account deleted for ${res.deletedPlayer.name}.`,
+      type: 'success',
+    });
+    if (resetTargetPlayer?.id === deleteTargetPlayer.id) {
+      handleCloseResetModal();
+    }
+    handleCloseDeleteModal();
     onDataUpdated();
   };
 
@@ -1640,65 +1693,104 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
             )}
 
             {/* Player Attendance Toggle Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-              {allTributes.map((player) => {
-                const isMarkedPresent = rawAttendeeSet.has(player.id);
-                const monthlyCompletedCount = getPlayerAttendedCompletedSessionIdsInMonth(
-                  player.id,
-                  allSessionsList,
-                  managedMonthKey
-                ).length;
-                const isQualified = monthlyCompletedCount >= MINIMUM_MONTHLY_SESSIONS;
+            {(() => {
+              const displayedPlayers = showManualAttendance
+                ? allTributes
+                : allTributes.filter((player) => rawAttendeeSet.has(player.id));
 
-                return (
-                  <button
-                    key={player.id}
-                    type="button"
-                    onClick={() => handleToggleAttendance(player.id, isMarkedPresent)}
-                    className={`min-h-[60px] p-3 rounded-xl border text-left flex items-center justify-between gap-2.5 transition-all ${
-                      isMarkedPresent && managedStatus !== 'cancelled'
-                        ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-400 dark:border-emerald-700/60'
-                        : 'bg-stone-50 dark:bg-[#151722] border-stone-200 dark:border-neutral-800 hover:border-stone-300 dark:hover:border-neutral-700'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <TributeAvatar
-                        name={player.name}
-                        avatarUrl={player.avatarUrl}
-                        size="xs"
-                      />
-                      <div className="min-w-0">
-                        <div className="text-sm font-semibold text-stone-900 dark:text-neutral-100 truncate">
-                          {player.name}
-                        </div>
-                        <div className="text-xs font-mono tabular-nums text-stone-600 dark:text-neutral-400">
-                          {monthlyCompletedCount}/{MINIMUM_MONTHLY_SESSIONS} completed ·{' '}
-                          <span
-                            className={
-                              isQualified
-                                ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
-                                : 'text-amber-700 dark:text-amber-400'
-                            }
-                          >
-                            {isQualified ? 'QUALIFIED' : 'PROVISIONAL'}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <span
-                      className={`px-2 py-1 rounded-lg text-[11px] font-mono font-bold uppercase shrink-0 border ${
-                        isMarkedPresent
-                          ? 'bg-emerald-600 text-white border-emerald-600'
-                          : 'bg-white dark:bg-[#0e1017] text-stone-600 dark:text-neutral-400 border-stone-300 dark:border-neutral-700'
-                      }`}
-                    >
-                      {isMarkedPresent ? 'Present' : 'Absent'}
+              return (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-mono text-stone-500 dark:text-neutral-400">
+                      {showManualAttendance
+                        ? `Showing all ${allTributes.length} registered players for manual check-in.`
+                        : `Showing ${displayedPlayers.length} checked-in player${displayedPlayers.length === 1 ? '' : 's'} for this session.`}
                     </span>
-                  </button>
-                );
-              })}
-            </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowManualAttendance((prev) => !prev)}
+                      className="text-xs font-mono font-semibold text-amber-700 dark:text-amber-400 hover:underline min-h-[36px] px-2"
+                    >
+                      {showManualAttendance
+                        ? 'Show Checked-In Only'
+                        : 'Manage Attendance Manually'}
+                    </button>
+                  </div>
+
+                  {displayedPlayers.length === 0 ? (
+                    <div className="p-6 rounded-xl border border-dashed border-stone-300 dark:border-neutral-800 bg-stone-50/70 dark:bg-[#0e1017] text-center space-y-1.5">
+                      <p className="text-sm font-semibold text-stone-700 dark:text-neutral-200">
+                        No players in this session yet
+                      </p>
+                      <p className="text-xs sm:text-sm text-stone-500 dark:text-neutral-400 max-w-md mx-auto">
+                        Players will appear here automatically once they sign in and enter using
+                        this session&apos;s QR code or Game Code.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      {displayedPlayers.map((player) => {
+                        const isMarkedPresent = rawAttendeeSet.has(player.id);
+                        const monthlyCompletedCount = getPlayerAttendedCompletedSessionIdsInMonth(
+                          player.id,
+                          allSessionsList,
+                          managedMonthKey
+                        ).length;
+                        const isQualified = monthlyCompletedCount >= MINIMUM_MONTHLY_SESSIONS;
+
+                        return (
+                          <button
+                            key={player.id}
+                            type="button"
+                            onClick={() => handleToggleAttendance(player.id, isMarkedPresent)}
+                            className={`min-h-[60px] p-3 rounded-xl border text-left flex items-center justify-between gap-2.5 transition-all ${
+                              isMarkedPresent && managedStatus !== 'cancelled'
+                                ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-400 dark:border-emerald-700/60'
+                                : 'bg-stone-50 dark:bg-[#151722] border-stone-200 dark:border-neutral-800 hover:border-stone-300 dark:hover:border-neutral-700'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <TributeAvatar
+                                name={player.name}
+                                avatarUrl={player.avatarUrl}
+                                size="xs"
+                              />
+                              <div className="min-w-0">
+                                <div className="text-sm font-semibold text-stone-900 dark:text-neutral-100 truncate">
+                                  {player.name}
+                                </div>
+                                <div className="text-xs font-mono tabular-nums text-stone-600 dark:text-neutral-400">
+                                  {monthlyCompletedCount}/{MINIMUM_MONTHLY_SESSIONS} completed ·{' '}
+                                  <span
+                                    className={
+                                      isQualified
+                                        ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                                        : 'text-amber-700 dark:text-amber-400'
+                                    }
+                                  >
+                                    {isQualified ? 'QUALIFIED' : 'PROVISIONAL'}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <span
+                              className={`px-2 py-1 rounded-lg text-[11px] font-mono font-bold uppercase shrink-0 border ${
+                                isMarkedPresent
+                                  ? 'bg-emerald-600 text-white border-emerald-600'
+                                  : 'bg-white dark:bg-[#0e1017] text-stone-600 dark:text-neutral-400 border-stone-300 dark:border-neutral-700'
+                              }`}
+                            >
+                              {isMarkedPresent ? 'Present' : 'Absent'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         );
       })()}
@@ -1719,8 +1811,8 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
               All Registered Players ({allTributes.length})
             </h3>
             <p className="text-xs sm:text-sm text-stone-600 dark:text-neutral-400">
-              View every player registered on the website and reset passwords for players who forgot
-              their login.
+              View every player registered on the website, reset forgotten passwords, or delete
+              accounts.
             </p>
           </div>
 
@@ -1735,6 +1827,32 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
             />
           </div>
         </div>
+
+        {directoryMsg && (
+          <div
+            className={`p-3 rounded-xl border text-xs sm:text-sm flex items-center justify-between gap-2 ${
+              directoryMsg.type === 'success'
+                ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-300 dark:border-emerald-700/60 text-emerald-800 dark:text-emerald-200'
+                : 'bg-red-50 dark:bg-red-950/35 border-red-300 dark:border-red-700/60 text-red-800 dark:text-red-200'
+            }`}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              {directoryMsg.type === 'success' ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 shrink-0" />
+              )}
+              <span className="truncate">{directoryMsg.text}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDirectoryMsg(null)}
+              className="text-xs font-mono opacity-75 hover:opacity-100 shrink-0 px-1"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
         {/* Category filter pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
@@ -1813,14 +1931,24 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleOpenResetModal(player)}
-                    className="w-full sm:w-auto min-h-[42px] px-3.5 py-2 rounded-xl bg-white dark:bg-[#161924] hover:bg-amber-50 dark:hover:bg-amber-500/15 border border-stone-300 dark:border-amber-700/60 hover:border-amber-500 text-amber-800 dark:text-amber-300 text-xs font-mono font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
-                  >
-                    <KeyRound className="w-3.5 h-3.5" />
-                    {hasPassword ? 'Reset Password' : 'Set Password'}
-                  </button>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 w-full sm:w-auto">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenResetModal(player)}
+                      className="flex-1 sm:flex-initial min-h-[42px] px-3.5 py-2 rounded-xl bg-white dark:bg-[#161924] hover:bg-amber-50 dark:hover:bg-amber-500/15 border border-stone-300 dark:border-amber-700/60 hover:border-amber-500 text-amber-800 dark:text-amber-300 text-xs font-mono font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
+                    >
+                      <KeyRound className="w-3.5 h-3.5" />
+                      {hasPassword ? 'Reset Password' : 'Set Password'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenDeleteModal(player)}
+                      className="flex-1 sm:flex-initial min-h-[42px] px-3.5 py-2 rounded-xl bg-white dark:bg-[#161924] hover:bg-red-50 dark:hover:bg-red-950/35 border border-stone-300 dark:border-red-900/60 hover:border-red-500 text-red-700 dark:text-red-300 text-xs font-mono font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Delete Account
+                    </button>
+                  </div>
                 </div>
               );
             })}
@@ -2211,6 +2339,103 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
                 </div>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Delete Account Confirmation Modal */}
+      {deleteTargetPlayer && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-stone-900/75 dark:bg-black/80 backdrop-blur-sm animate-in fade-in">
+          <div className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#12141d] border border-red-300 dark:border-red-800/80 rounded-2xl shadow-2xl p-4 sm:p-6 space-y-5">
+            <div className="flex items-center justify-between border-b border-stone-200 dark:border-red-950/60 pb-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <TributeAvatar
+                  name={deleteTargetPlayer.name}
+                  avatarUrl={deleteTargetPlayer.avatarUrl}
+                  size="sm"
+                />
+                <div className="min-w-0">
+                  <span className="text-xs font-mono uppercase tracking-widest text-red-700 dark:text-red-400 font-bold block">
+                    Delete Account
+                  </span>
+                  <h3 className="font-cinzel text-base sm:text-lg font-bold text-stone-900 dark:text-neutral-100 truncate">
+                    {deleteTargetPlayer.name}
+                  </h3>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleCloseDeleteModal}
+                className="min-h-[40px] px-3 text-stone-500 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white text-xs sm:text-sm font-mono shrink-0"
+              >
+                Close
+              </button>
+            </div>
+
+            {deleteError && (
+              <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-300 dark:border-red-800/80 text-xs sm:text-sm text-red-700 dark:text-red-200 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{deleteError}</span>
+              </div>
+            )}
+
+            <div className="space-y-3 text-xs sm:text-sm text-stone-700 dark:text-neutral-300 leading-relaxed">
+              <p>
+                Are you sure you want to permanently delete{' '}
+                <strong className="text-stone-900 dark:text-white">
+                  {deleteTargetPlayer.name}
+                </strong>
+                {((credentialInfoMap[deleteTargetPlayer.id]?.username ||
+                  deleteTargetPlayer.username) && (
+                  <span className="font-mono text-amber-800 dark:text-amber-300">
+                    {' '}
+                    (@
+                    {credentialInfoMap[deleteTargetPlayer.id]?.username ||
+                      deleteTargetPlayer.username}
+                    )
+                  </span>
+                )) ||
+                  ''}
+                ?
+              </p>
+              <div className="p-3 rounded-xl bg-stone-50 dark:bg-[#0e1017] border border-stone-200 dark:border-neutral-800 text-xs text-stone-600 dark:text-neutral-400 space-y-1">
+                <div>
+                  Tier: <strong className="text-stone-800 dark:text-neutral-200">{deleteTargetPlayer.category}</strong> ·{' '}
+                  {CATEGORY_TO_DISTRICT[deleteTargetPlayer.category] || deleteTargetPlayer.district}
+                </div>
+                <div className="font-mono tabular-nums">
+                  Record: {deleteTargetPlayer.stats.totalGames}G · {deleteTargetPlayer.stats.totalWins}W/
+                  {deleteTargetPlayer.stats.totalLoses}L ({formatWinRate(deleteTargetPlayer.stats)})
+                </div>
+              </div>
+              <p className="text-xs text-red-700 dark:text-red-300">
+                This will remove their account, login credentials, queue spot, pre-ready matches,
+                and session attendance records. This action cannot be undone.
+              </p>
+              {getCurrentPlayer()?.id === deleteTargetPlayer.id && (
+                <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
+                  Note: This player is currently signed in on this device and will be signed out.
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5 pt-3 border-t border-stone-200 dark:border-neutral-800">
+              <button
+                type="button"
+                onClick={handleCloseDeleteModal}
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-stone-100 dark:bg-neutral-800 hover:bg-stone-200 dark:hover:bg-neutral-700 text-stone-700 dark:text-neutral-300 text-sm sm:text-xs font-mono transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteAccount}
+                className="min-h-[44px] w-full sm:w-auto px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-sans font-bold text-sm sm:text-xs uppercase tracking-wide shadow-md inline-flex items-center justify-center gap-1.5 transition-all active:scale-95"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Delete Account
+              </button>
+            </div>
           </div>
         </div>
       )}
