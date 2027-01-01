@@ -1037,6 +1037,117 @@ export function signInTributeAccount(
   return { success: true, player };
 }
 
+/**
+ * Returns non-sensitive credential metadata keyed by playerId (never exposes password hashes).
+ */
+export function getTributeCredentialInfoMap(): Record<
+  string,
+  { hasPassword: boolean; username?: string }
+> {
+  const creds = getTributeCredentials();
+  const players = getTributes();
+  const map: Record<string, { hasPassword: boolean; username?: string }> = {};
+
+  players.forEach((p) => {
+    map[p.id] = {
+      hasPassword: false,
+      username: p.username,
+    };
+  });
+
+  Object.entries(creds).forEach(([usernameKey, cred]) => {
+    const existing = map[cred.playerId];
+    map[cred.playerId] = {
+      hasPassword: Boolean(cred.passwordHash),
+      username: existing?.username || usernameKey,
+    };
+  });
+
+  return map;
+}
+
+/**
+ * Allows a Gamemaker to reset a registered player's password (and assign a username if missing).
+ */
+export function resetTributePasswordByGamemaker(params: {
+  playerId: string;
+  newPassword: string;
+  username?: string;
+}): { success: boolean; player?: Player; error?: string } {
+  const { playerId, newPassword, username } = params;
+
+  if (!newPassword || newPassword.length < 4) {
+    return {
+      success: false,
+      error: 'New password must be at least 4 characters long.',
+    };
+  }
+
+  const players = getTributes();
+  const playerIdx = players.findIndex((p) => p.id === playerId);
+  if (playerIdx < 0) {
+    return { success: false, error: 'Registered player not found.' };
+  }
+
+  const player = players[playerIdx];
+  const creds = getTributeCredentials();
+
+  // Locate any existing credential entry for this playerId
+  const existingCredKey = Object.keys(creds).find(
+    (key) => creds[key].playerId === playerId
+  );
+
+  const requestedUsername = username?.trim();
+  const finalUsername =
+    requestedUsername || player.username?.trim() || existingCredKey || '';
+  const usernameKey = finalUsername.toLowerCase();
+
+  if (!finalUsername || finalUsername.length < 3 || /\s/.test(finalUsername)) {
+    return {
+      success: false,
+      error: 'Username must be at least 3 characters with no spaces so the player can sign in.',
+    };
+  }
+
+  // Ensure username isn't taken by a different player
+  const conflictingCred = creds[usernameKey];
+  if (conflictingCred && conflictingCred.playerId !== playerId) {
+    return {
+      success: false,
+      error: 'That username is already assigned to another player.',
+    };
+  }
+  const conflictingPlayer = players.find(
+    (p) => p.id !== playerId && p.username?.toLowerCase() === usernameKey
+  );
+  if (conflictingPlayer) {
+    return {
+      success: false,
+      error: 'That username is already assigned to another player.',
+    };
+  }
+
+  // Remove stale credential key if username changed
+  if (existingCredKey && existingCredKey !== usernameKey) {
+    delete creds[existingCredKey];
+  }
+
+  const salt = generateSalt();
+  creds[usernameKey] = {
+    playerId,
+    passwordHash: hashTributePassword(newPassword, salt),
+  };
+  saveTributeCredentials(creds);
+
+  // Sync player.username if newly set or updated
+  if (player.username !== finalUsername) {
+    players[playerIdx] = { ...player, username: finalUsername };
+    saveTributes(players);
+  }
+
+  return { success: true, player: players[playerIdx] };
+}
+
 export function updatePlayerProfile(
   playerId: string,
   updates: {
