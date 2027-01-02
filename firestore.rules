@@ -7,13 +7,25 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Auth & Role Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isPrimaryOwner() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == 'eunicegxbrielle@gmail.com';
+    }
+
+    function isGamemaker() {
+      return isPrimaryOwner()
+        || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
     // Shared validation primitives
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
-    }
-
-    function isValidUsernameKey(id) {
-      return id is string && id.size() >= 3 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_.\\-]+$');
     }
 
     function isValidCategory(cat) {
@@ -43,18 +55,37 @@ service cloud.firestore {
         && data.updatedAt is number;
     }
 
-    function isValidPlayer(data, playerId) {
+    function isValidAdmin(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'addedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'addedAt', 'name'])
+        && data.uid == uid
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.role == 'gamemaker'
+        && data.addedAt is number
+        && (!('name' in data) || (data.name is string && data.name.size() <= 120));
+    }
+
+    function isFreshZeroStats(stats) {
+      return stats is map
+        && stats.totalGames == 0
+        && stats.totalWins == 0
+        && stats.totalLoses == 0;
+    }
+
+    function isValidPlayer(data, userId) {
       return data.keys().hasAll(['id', 'name', 'category', 'district', 'stats', 'sponsorGifts', 'sessionsJoined'])
         && data.keys().hasOnly([
-          'id', 'name', 'username', 'category', 'district', 'avatarUrl', 'avatarSeed', 'bio',
+          'id', 'name', 'username', 'email', 'category', 'district', 'avatarUrl', 'avatarSeed', 'bio',
           'isProfilePublic', 'stats', 'sessionStats', 'monthlyStats',
           'sponsorGifts', 'monthlySponsorGifts', 'sessionSponsorGifts',
           'sessionsJoined', 'updatedAt'
         ])
-        && data.id == playerId
+        && data.id == userId
         && isValidId(data.id)
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
         && (!('username' in data) || (data.username is string && data.username.size() >= 1 && data.username.size() <= 64))
+        && (!('email' in data) || (data.email is string && data.email.size() >= 3 && data.email.size() <= 160))
         && isValidCategory(data.category)
         && data.district is string && data.district.size() >= 1 && data.district.size() <= 40
         && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 400000))
@@ -72,14 +103,12 @@ service cloud.firestore {
         && (!('updatedAt' in data) || data.updatedAt is number);
     }
 
-    function isValidCredential(data, usernameKey) {
-      return data.keys().hasAll(['usernameKey', 'playerId', 'passwordHash', 'updatedAt'])
-        && data.keys().hasOnly(['usernameKey', 'playerId', 'passwordHash', 'updatedAt'])
-        && data.usernameKey == usernameKey
-        && isValidUsernameKey(data.usernameKey)
-        && isValidId(data.playerId)
-        && data.passwordHash is string && data.passwordHash.size() >= 8 && data.passwordHash.size() <= 256
-        && data.updatedAt is number;
+    function isAllowedSelfPlayerUpdate() {
+      let changedKeys = incoming().diff(resource.data).affectedKeys();
+      return changedKeys.hasOnly([
+        'name', 'username', 'email', 'category', 'district', 'avatarUrl',
+        'avatarSeed', 'bio', 'isProfilePublic', 'sessionsJoined', 'updatedAt'
+      ]);
     }
 
     function isValidSession(data, sessionId) {
@@ -111,6 +140,18 @@ service cloud.firestore {
         && (!('updatedAt' in data) || data.updatedAt is number);
     }
 
+    function isAllowedSelfSessionCheckIn() {
+      let changedKeys = incoming().diff(resource.data).affectedKeys();
+      return changedKeys.hasOnly(['tributesPresent', 'attendedPlayerIds', 'updatedAt'])
+        && resource.data.status != 'cancelled'
+        && incoming().tributesPresent.hasAll(resource.data.tributesPresent)
+        && incoming().attendedPlayerIds.hasAll(resource.data.attendedPlayerIds)
+        && incoming().tributesPresent.size() <= resource.data.tributesPresent.size() + 1
+        && incoming().attendedPlayerIds.size() <= resource.data.attendedPlayerIds.size() + 1
+        && incoming().tributesPresent.removeAll(resource.data.tributesPresent).hasOnly([request.auth.uid])
+        && incoming().attendedPlayerIds.removeAll(resource.data.attendedPlayerIds).hasOnly([request.auth.uid]);
+    }
+
     function isValidQueueEntry(data, playerId) {
       return data.keys().hasAll(['id', 'playerId', 'playerName', 'playerCategory', 'playerDistrict', 'joinedAt'])
         && data.keys().hasOnly([
@@ -127,6 +168,19 @@ service cloud.firestore {
         && data.joinedAt is number
         && (!('sessionId' in data) || (data.sessionId is string && data.sessionId.size() <= 128))
         && (!('assignedCourtId' in data) || data.assignedCourtId == null || (data.assignedCourtId is number && data.assignedCourtId >= 1 && data.assignedCourtId <= 20));
+    }
+
+    function isValidQueueRequest(data, userId) {
+      return data.keys().hasAll(['playerId', 'playerName', 'playerCategory', 'playerDistrict', 'sessionId', 'requestedAt'])
+        && data.keys().hasOnly(['playerId', 'playerName', 'playerCategory', 'playerDistrict', 'sessionId', 'requestedAt', 'avatarUrl'])
+        && data.playerId == userId
+        && isValidId(data.playerId)
+        && data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 120
+        && isValidCategory(data.playerCategory)
+        && data.playerDistrict is string && data.playerDistrict.size() >= 1 && data.playerDistrict.size() <= 40
+        && isValidId(data.sessionId)
+        && data.requestedAt is number
+        && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 400000));
     }
 
     function isValidCourt(data, courtId) {
@@ -173,78 +227,131 @@ service cloud.firestore {
         && (data.kudosSubmittedBy.size() == 0 || data.kudosSubmittedBy[0] is string);
     }
 
-    // Global active session state
+    function isValidSponsorGift(data, giftId) {
+      return data.keys().hasAll(['id', 'matchId', 'sessionId', 'month', 'giverId', 'recipientId', 'technicalSkill', 'createdAt'])
+        && data.keys().hasOnly([
+          'id', 'matchId', 'sessionId', 'month', 'giverId', 'recipientId',
+          'technicalSkill', 'characterTrait', 'createdAt'
+        ])
+        && data.id == giftId
+        && isValidId(data.id)
+        && isValidId(data.matchId)
+        && isValidId(data.sessionId)
+        && data.month is string && data.month.size() == 7 && data.month.matches('^\\d{4}-\\d{2}$')
+        && isValidId(data.giverId)
+        && isValidId(data.recipientId)
+        && data.giverId != data.recipientId
+        && data.technicalSkill is string && data.technicalSkill.size() >= 1 && data.technicalSkill.size() <= 40
+        && (!('characterTrait' in data) || data.characterTrait == null || (data.characterTrait is string && data.characterTrait.size() <= 40))
+        && data.createdAt is number;
+    }
+
+    // Gamemaker admin allowlist (managed solely by the primary club owner)
+    match /admins/{uid} {
+      allow get: if isSignedIn() && (request.auth.uid == uid || isGamemaker());
+      allow list: if isGamemaker();
+      allow create, update, delete: if isPrimaryOwner() && isValidId(uid) && isValidAdmin(incoming(), uid);
+    }
+
+    // Global active session pointer (Gamemaker writes only)
     match /appState/{stateId} {
-      allow get: if stateId == 'global';
-      allow create, update: if stateId == 'global' && isValidAppState(incoming());
+      allow get: if isSignedIn() && stateId == 'global';
+      allow create, update: if isGamemaker() && stateId == 'global' && isValidAppState(incoming());
       allow list, delete: if false;
     }
 
-    // Registered players directory (always global across all sessions)
-    match /players/{playerId} {
-      allow get, list: if true;
-      allow create: if isValidId(playerId) && isValidPlayer(incoming(), playerId);
-      allow update: if isValidId(playerId)
-        && isValidPlayer(incoming(), playerId)
-        && incoming().id == resource.data.id;
-      allow delete: if isValidId(playerId);
+    // Registered players directory (users can only edit their own profile; Gamemaker updates stats/scores)
+    match /players/{userId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isValidPlayer(incoming(), userId)
+        && (
+          isGamemaker()
+          || (request.auth.uid == userId && isFreshZeroStats(incoming().stats) && incoming().sponsorGifts.size() == 0)
+        );
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidPlayer(incoming(), userId)
+        && incoming().id == resource.data.id
+        && (
+          isGamemaker()
+          || (request.auth.uid == userId && isAllowedSelfPlayerUpdate())
+        );
+      allow delete: if isSignedIn() && isValidId(userId) && (isGamemaker() || request.auth.uid == userId);
     }
 
-    // Isolated hashed login credentials keyed by lowercase username
+    // Retired custom username/password credentials (locked down permanently)
     match /credentials/{usernameKey} {
-      allow get, list: if true;
-      allow create: if isValidUsernameKey(usernameKey) && isValidCredential(incoming(), usernameKey);
-      allow update: if isValidUsernameKey(usernameKey)
-        && isValidCredential(incoming(), usernameKey)
-        && incoming().usernameKey == resource.data.usernameKey;
-      allow delete: if isValidUsernameKey(usernameKey);
+      allow read, write: if false;
     }
 
-    // Queue sessions
+    // Queue sessions (Gamemaker manages; players may only check themselves in)
     match /sessions/{sessionId} {
-      allow get, list: if true;
-      allow create: if isValidId(sessionId) && isValidSession(incoming(), sessionId);
-      allow update: if isValidId(sessionId)
+      allow get, list: if isSignedIn();
+      allow create: if isGamemaker() && isValidId(sessionId) && isValidSession(incoming(), sessionId);
+      allow update: if isSignedIn()
+        && isValidId(sessionId)
         && isValidSession(incoming(), sessionId)
-        && incoming().id == resource.data.id;
-      allow delete: if isValidId(sessionId);
+        && incoming().id == resource.data.id
+        && (isGamemaker() || isAllowedSelfSessionCheckIn());
+      allow delete: if isGamemaker() && isValidId(sessionId);
     }
 
-    // Live Reaping waiting queue (doc ID == playerId for idempotency)
+    // Official global Reaping queue (Gamemaker admin writes ONLY)
     match /queue/{playerId} {
-      allow get, list: if true;
-      allow create: if isValidId(playerId) && isValidQueueEntry(incoming(), playerId);
-      allow update: if isValidId(playerId)
-        && isValidQueueEntry(incoming(), playerId)
-        && incoming().playerId == resource.data.playerId;
-      allow delete: if isValidId(playerId);
+      allow get, list: if isSignedIn();
+      allow create, update: if isGamemaker() && isValidId(playerId) && isValidQueueEntry(incoming(), playerId);
+      allow delete: if isGamemaker() && isValidId(playerId);
     }
 
-    // Live Arena courts
+    // Self-owned queue check-in requests approved by the Gamemaker into the official queue
+    match /queueRequests/{userId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && isValidId(userId)
+        && (request.auth.uid == userId || isGamemaker())
+        && isValidQueueRequest(incoming(), userId);
+      allow delete: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isGamemaker());
+    }
+
+    // Live Arena courts (Gamemaker admin writes ONLY)
     match /courts/{courtId} {
-      allow get, list: if true;
-      allow create, update: if isValidId(courtId) && isValidCourt(incoming(), courtId);
-      allow delete: if isValidId(courtId);
+      allow get, list: if isSignedIn();
+      allow create, update: if isGamemaker() && isValidId(courtId) && isValidCourt(incoming(), courtId);
+      allow delete: if isGamemaker() && isValidId(courtId);
     }
 
-    // Pre-ready staged matches
+    // Pre-ready staged matches (Gamemaker admin writes ONLY)
     match /preReadyMatches/{matchId} {
-      allow get, list: if true;
-      allow create: if isValidId(matchId) && isValidPreReadyMatch(incoming(), matchId);
-      allow update: if isValidId(matchId)
+      allow get, list: if isSignedIn();
+      allow create: if isGamemaker() && isValidId(matchId) && isValidPreReadyMatch(incoming(), matchId);
+      allow update: if isGamemaker()
+        && isValidId(matchId)
         && isValidPreReadyMatch(incoming(), matchId)
         && incoming().id == resource.data.id;
-      allow delete: if isValidId(matchId);
+      allow delete: if isGamemaker() && isValidId(matchId);
     }
 
-    // Completed match history
+    // Completed match history & official scores (Gamemaker admin writes ONLY)
     match /matchHistory/{matchId} {
-      allow get, list: if true;
-      allow create: if isValidId(matchId) && isValidMatchHistory(incoming(), matchId);
-      allow update: if isValidId(matchId)
+      allow get, list: if isSignedIn();
+      allow create: if isGamemaker() && isValidId(matchId) && isValidMatchHistory(incoming(), matchId);
+      allow update: if isGamemaker()
+        && isValidId(matchId)
         && isValidMatchHistory(incoming(), matchId)
         && incoming().id == resource.data.id;
-      allow delete: if isValidId(matchId);
+      allow delete: if isGamemaker() && isValidId(matchId);
+    }
+
+    // Append-only Sponsor's Gifts submitted by authenticated players after a match
+    match /sponsorGifts/{giftId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn()
+        && isValidId(giftId)
+        && isValidSponsorGift(incoming(), giftId)
+        && incoming().giverId == request.auth.uid;
+      allow update, delete: if isGamemaker() && isValidId(giftId);
     }
   }
 }

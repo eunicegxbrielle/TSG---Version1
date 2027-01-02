@@ -6,8 +6,10 @@ import {
   PlayerStats,
   PreReadyMatch,
   QueueEntry,
+  QueueRequest,
   QueueSession,
   SkillCategory,
+  SponsorGiftEntry,
   SponsorGiftPayload,
   TECHNICAL_SKILLS,
   CHARACTER_SPORTSMANSHIP,
@@ -32,21 +34,28 @@ import {
   appendSessionAttendeeCloud,
   clearPreReadyMatchesCloud,
   clearQueueCloud,
-  deleteCredentialCloud,
+  clearQueueRequestsCloud,
   deletePlayerCloud,
   deletePreReadyMatchCloud,
   deleteQueueEntryCloud,
+  deleteQueueRequestCloud,
+  getCachedAuthUser,
+  getCachedIsGamemaker,
   initCloudSync,
   pushActiveSessionId,
   pushAllCourts,
   pushCourt,
-  pushCredential,
   pushMatchHistory,
   pushPlayer,
   pushPreReadyMatch,
   pushQueueEntry,
+  pushQueueRequest,
   pushSession,
+  pushSponsorGiftEntry,
+  signOutFirebaseAuth,
   updateAllSessionsActiveFlag,
+  updateOwnPlayerProfileCloud,
+  waitForAuthReady,
   waitForInitialCloudSync,
 } from './cloudSync';
 
@@ -144,9 +153,10 @@ const INITIAL_COURTS: Court[] = [
 
 const STORAGE_KEYS = {
   PLAYERS: 'shuttle_games_tributes',
-  TRIBUTE_CREDENTIALS: 'shuttle_games_tribute_credentials',
   CURRENT_PLAYER_ID: 'shuttle_games_current_player_id',
   QUEUE: 'shuttle_games_queue',
+  QUEUE_REQUESTS: 'shuttle_games_queue_requests',
+  SPONSOR_GIFTS: 'shuttle_games_sponsor_gifts',
   COURTS: 'shuttle_games_courts',
   SESSIONS: 'shuttle_games_sessions',
   ACTIVE_SESSION_ID: 'shuttle_games_active_session_id',
@@ -186,10 +196,11 @@ export async function initializeStorage(): Promise<void> {
   // Once flagged, all newly registered users are preserved permanently across all sessions.
   if (!localStorage.getItem(STORAGE_KEYS.CLEAN_USERS_MIGRATION)) {
     localStorage.setItem(STORAGE_KEYS.PLAYERS, JSON.stringify([]));
-    localStorage.setItem(STORAGE_KEYS.TRIBUTE_CREDENTIALS, JSON.stringify({}));
     localStorage.removeItem(STORAGE_KEYS.CURRENT_PLAYER_ID);
     localStorage.removeItem(STORAGE_KEYS.ENTERED_SESSION_ID);
     localStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify([]));
+    localStorage.setItem(STORAGE_KEYS.QUEUE_REQUESTS, JSON.stringify([]));
+    localStorage.setItem(STORAGE_KEYS.SPONSOR_GIFTS, JSON.stringify([]));
     localStorage.setItem(STORAGE_KEYS.COURTS, JSON.stringify(INITIAL_COURTS));
     localStorage.setItem(STORAGE_KEYS.PRE_READY_MATCHES, JSON.stringify([]));
     localStorage.setItem(STORAGE_KEYS.MATCH_HISTORY, JSON.stringify([]));
@@ -213,17 +224,13 @@ export async function initializeStorage(): Promise<void> {
     localStorage.setItem(STORAGE_KEYS.CLEAN_USERS_MIGRATION, '1');
   }
 
-  // Start real-time Firestore sync BEFORE seeding defaults so a fresh phone never
-  // overwrites live sessions, players, or queue entries created on another device.
+  // Wait for Firebase Auth session restoration before hydrating Firestore
   initCloudSync({
     onActiveSessionId: (sessionId) => {
       localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION_ID, sessionId);
     },
     onPlayers: (players) => {
       localStorage.setItem(STORAGE_KEYS.PLAYERS, JSON.stringify(players));
-    },
-    onCredentials: (creds) => {
-      localStorage.setItem(STORAGE_KEYS.TRIBUTE_CREDENTIALS, JSON.stringify(creds));
     },
     onSessions: (remoteSessions) => {
       let existingQrById: Record<string, string> = {};
@@ -247,6 +254,9 @@ export async function initializeStorage(): Promise<void> {
     onQueue: (queue) => {
       localStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify(queue));
     },
+    onQueueRequests: (requests) => {
+      localStorage.setItem(STORAGE_KEYS.QUEUE_REQUESTS, JSON.stringify(requests));
+    },
     onCourts: (courts) => {
       localStorage.setItem(STORAGE_KEYS.COURTS, JSON.stringify(courts));
     },
@@ -256,9 +266,33 @@ export async function initializeStorage(): Promise<void> {
     onMatchHistory: (matches) => {
       localStorage.setItem(STORAGE_KEYS.MATCH_HISTORY, JSON.stringify(matches));
     },
+    onSponsorGifts: (gifts) => {
+      localStorage.setItem(STORAGE_KEYS.SPONSOR_GIFTS, JSON.stringify(gifts));
+    },
+    onAuthChanged: (user, isAdmin) => {
+      if (user) {
+        setCurrentPlayerId(user.uid);
+        if (isAdmin) {
+          setGamemakerAuth({
+            isAuthorized: true,
+            gamemakerName: user.displayName || user.email || 'Gamemaker',
+          });
+        } else {
+          setGamemakerAuth({ isAuthorized: false, gamemakerName: '' });
+        }
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.CURRENT_PLAYER_ID);
+        localStorage.removeItem(STORAGE_KEYS.ENTERED_SESSION_ID);
+        setGamemakerAuth({ isAuthorized: false, gamemakerName: '' });
+      }
+    },
   });
 
-  await waitForInitialCloudSync(3500);
+  const restoredUser = await waitForAuthReady();
+  if (restoredUser) {
+    setCurrentPlayerId(restoredUser.uid);
+    await waitForInitialCloudSync(3500);
+  }
 
   if (!localStorage.getItem(STORAGE_KEYS.PLAYERS)) {
     localStorage.setItem(STORAGE_KEYS.PLAYERS, JSON.stringify([]));
@@ -514,6 +548,65 @@ export function saveTributes(players: Player[]): void {
   localStorage.setItem(STORAGE_KEYS.PLAYERS, JSON.stringify(players));
 }
 
+/**
+ * Returns players with append-only /sponsorGifts entries overlaid live onto
+ * all-time, monthly, and per-session gift counts for display in leaderboards & profiles.
+ */
+export function getTributesWithLiveGifts(): Player[] {
+  const players = getTributes();
+  const giftEntries = getSponsorGiftEntries();
+  if (giftEntries.length === 0) return players;
+
+  const clonedById = new Map<string, Player>();
+  const cloned = players.map((p) => {
+    const copy: Player = {
+      ...p,
+      sponsorGifts: { ...(p.sponsorGifts || {}) },
+      monthlySponsorGifts: p.monthlySponsorGifts
+        ? Object.fromEntries(
+            Object.entries(p.monthlySponsorGifts).map(([m, rec]) => [m, { ...rec }])
+          )
+        : {},
+      sessionSponsorGifts: p.sessionSponsorGifts
+        ? Object.fromEntries(
+            Object.entries(p.sessionSponsorGifts).map(([s, rec]) => [s, { ...rec }])
+          )
+        : {},
+    };
+    clonedById.set(copy.id, copy);
+    return copy;
+  });
+
+  giftEntries.forEach((entry) => {
+    const recipient = clonedById.get(entry.recipientId);
+    if (!recipient) return;
+
+    recipient.sponsorGifts[entry.technicalSkill] =
+      (recipient.sponsorGifts[entry.technicalSkill] || 0) + 1;
+    if (!recipient.monthlySponsorGifts![entry.month]) {
+      recipient.monthlySponsorGifts![entry.month] = {};
+    }
+    recipient.monthlySponsorGifts![entry.month][entry.technicalSkill] =
+      (recipient.monthlySponsorGifts![entry.month][entry.technicalSkill] || 0) + 1;
+    if (!recipient.sessionSponsorGifts![entry.sessionId]) {
+      recipient.sessionSponsorGifts![entry.sessionId] = {};
+    }
+    recipient.sessionSponsorGifts![entry.sessionId][entry.technicalSkill] =
+      (recipient.sessionSponsorGifts![entry.sessionId][entry.technicalSkill] || 0) + 1;
+
+    if (entry.characterTrait) {
+      recipient.sponsorGifts[entry.characterTrait] =
+        (recipient.sponsorGifts[entry.characterTrait] || 0) + 1;
+      recipient.monthlySponsorGifts![entry.month][entry.characterTrait] =
+        (recipient.monthlySponsorGifts![entry.month][entry.characterTrait] || 0) + 1;
+      recipient.sessionSponsorGifts![entry.sessionId][entry.characterTrait] =
+        (recipient.sessionSponsorGifts![entry.sessionId][entry.characterTrait] || 0) + 1;
+    }
+  });
+
+  return cloned;
+}
+
 export function getCurrentPlayer(): Player | null {
   if (typeof window === 'undefined') return null;
   const currentId = localStorage.getItem(STORAGE_KEYS.CURRENT_PLAYER_ID);
@@ -639,121 +732,57 @@ export function createOrUpdatePlayer(
   return newPlayer;
 }
 
-interface StoredCredential {
-  playerId: string;
-  passwordHash: string;
-}
-
-function generateSalt(): string {
-  try {
-    if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
-      const bytes = new Uint8Array(8);
-      window.crypto.getRandomValues(bytes);
-      return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-    }
-  } catch {
-    // fallback below
-  }
-  return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-}
-
-function hashTributePassword(password: string, salt: string): string {
-  const input = `tsg-auth:${salt}:${password}`;
-  let h1 = 0x811c9dc5;
-  let h2 = 0x9e3779b9;
-  let h3 = 0x85ebca6b;
-  let h4 = 0xc2b2ae35;
-  for (let round = 0; round < 3; round++) {
-    for (let i = 0; i < input.length; i++) {
-      const ch = input.charCodeAt(i) + round * 17;
-      h1 ^= ch;
-      h1 = Math.imul(h1, 0x01000193);
-      h2 ^= ch + (i + 1) * 31;
-      h2 = Math.imul(h2, 0x85ebca6b);
-      h3 ^= (h1 >>> 3) + ch;
-      h3 = Math.imul(h3, 0xc2b2ae35);
-      h4 ^= (h2 >>> 5) + ch * 13;
-      h4 = Math.imul(h4, 0x27d4eb2f);
-    }
-  }
-  return (
-    salt +
-    '$' +
-    (h1 >>> 0).toString(16).padStart(8, '0') +
-    (h2 >>> 0).toString(16).padStart(8, '0') +
-    (h3 >>> 0).toString(16).padStart(8, '0') +
-    (h4 >>> 0).toString(16).padStart(8, '0')
-  );
-}
-
-function verifyTributePassword(password: string, storedHash: string): boolean {
-  const sepIdx = storedHash.indexOf('$');
-  if (sepIdx <= 0) return false;
-  const salt = storedHash.slice(0, sepIdx);
-  return hashTributePassword(password, salt) === storedHash;
-}
-
-function getTributeCredentials(): Record<string, StoredCredential> {
-  if (typeof window === 'undefined') return {};
-  const raw = localStorage.getItem(STORAGE_KEYS.TRIBUTE_CREDENTIALS);
-  if (!raw) return {};
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return {};
-  }
-}
-
-function saveTributeCredentials(creds: Record<string, StoredCredential>): void {
-  localStorage.setItem(STORAGE_KEYS.TRIBUTE_CREDENTIALS, JSON.stringify(creds));
-}
-
-export function registerTributeAccount(params: {
+/**
+ * Creates a Tribute profile keyed by Firebase Auth UID after Google Sign-In.
+ */
+export function createGoogleTributeProfile(params: {
+  uid: string;
+  email?: string;
   name: string;
-  username: string;
   category: SkillCategory;
   bio?: string;
   avatarUrl?: string;
-  password: string;
 }): { success: boolean; player?: Player; error?: string } {
   const cleanName = params.name.trim();
-  const cleanUsername = params.username.trim();
-  const usernameKey = cleanUsername.toLowerCase();
-
+  if (!params.uid) {
+    return { success: false, error: 'Missing Google account ID. Please sign in again.' };
+  }
   if (!cleanName) {
     return { success: false, error: 'Please enter your Tribute Name.' };
   }
-  if (!cleanUsername || cleanUsername.length < 3 || !/^[a-zA-Z0-9_.\-]+$/.test(cleanUsername)) {
-    return {
-      success: false,
-      error: 'Tribute Username must be at least 3 characters (letters, numbers, _, ., or - only, no spaces).',
-    };
-  }
-  if (!params.password || params.password.length < 4) {
-    return {
-      success: false,
-      error: 'Password must be at least 4 characters long.',
-    };
-  }
 
-  const creds = getTributeCredentials();
   const players = getTributes();
-  if (
-    creds[usernameKey] ||
-    players.some((p) => p.username?.toLowerCase() === usernameKey)
-  ) {
-    return {
-      success: false,
-      error: 'That Tribute Username is already taken. Choose another or Sign In.',
-    };
-  }
-
+  const existingIdx = players.findIndex((p) => p.id === params.uid);
   const district = CATEGORY_TO_DISTRICT[params.category] || 'District 1';
 
+  if (existingIdx >= 0) {
+    const updated: Player = {
+      ...players[existingIdx],
+      name: cleanName,
+      email: params.email || players[existingIdx].email,
+      category: params.category,
+      district,
+      avatarUrl: params.avatarUrl || players[existingIdx].avatarUrl || createTributeSvgAvatar(cleanName),
+      bio: params.bio?.trim() ?? players[existingIdx].bio,
+    };
+    players[existingIdx] = updated;
+    saveTributes(players);
+    void updateOwnPlayerProfileCloud(params.uid, {
+      name: updated.name,
+      email: updated.email,
+      category: updated.category,
+      district: updated.district,
+      avatarUrl: updated.avatarUrl,
+      bio: updated.bio,
+    });
+    setCurrentPlayerId(updated.id);
+    return { success: true, player: updated };
+  }
+
   const newPlayer: Player = {
-    id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: params.uid,
     name: cleanName,
-    username: cleanUsername,
+    email: params.email?.trim() || undefined,
     category: params.category,
     district,
     avatarUrl: params.avatarUrl || createTributeSvgAvatar(cleanName),
@@ -778,166 +807,14 @@ export function registerTributeAccount(params: {
   players.push(newPlayer);
   saveTributes(players);
   void pushPlayer(newPlayer);
-
-  const salt = generateSalt();
-  const passwordHash = hashTributePassword(params.password, salt);
-  creds[usernameKey] = {
-    playerId: newPlayer.id,
-    passwordHash,
-  };
-  saveTributeCredentials(creds);
-  void pushCredential(usernameKey, newPlayer.id, passwordHash);
   setCurrentPlayerId(newPlayer.id);
-
-  // NOTE: Do NOT add newly registered accounts to attendedPlayerIds / tributesPresent.
-  // Registrations without actual attendance must NOT count toward monthly ranking eligibility.
 
   return { success: true, player: newPlayer };
 }
 
-export function signInTributeAccount(
-  username: string,
-  password: string
-): { success: boolean; player?: Player; error?: string } {
-  const usernameKey = username.trim().toLowerCase();
-  if (!usernameKey || !password) {
-    return { success: false, error: 'Please enter your Tribute Username and Password.' };
-  }
-
-  const creds = getTributeCredentials();
-  const cred = creds[usernameKey];
-  if (!cred || !verifyTributePassword(password, cred.passwordHash)) {
-    return { success: false, error: 'Invalid Tribute Username or Password.' };
-  }
-
-  const players = getTributes();
-  const player = players.find((p) => p.id === cred.playerId);
-  if (!player) {
-    return { success: false, error: 'Invalid Tribute Username or Password.' };
-  }
-
-  setCurrentPlayerId(player.id);
-  return { success: true, player };
-}
-
 /**
- * Returns non-sensitive credential metadata keyed by playerId (never exposes password hashes).
- */
-export function getTributeCredentialInfoMap(): Record<
-  string,
-  { hasPassword: boolean; username?: string }
-> {
-  const creds = getTributeCredentials();
-  const players = getTributes();
-  const map: Record<string, { hasPassword: boolean; username?: string }> = {};
-
-  players.forEach((p) => {
-    map[p.id] = {
-      hasPassword: false,
-      username: p.username,
-    };
-  });
-
-  Object.entries(creds).forEach(([usernameKey, cred]) => {
-    const existing = map[cred.playerId];
-    map[cred.playerId] = {
-      hasPassword: Boolean(cred.passwordHash),
-      username: existing?.username || usernameKey,
-    };
-  });
-
-  return map;
-}
-
-/**
- * Allows a Gamemaker to reset a registered player's password (and assign a username if missing).
- */
-export function resetTributePasswordByGamemaker(params: {
-  playerId: string;
-  newPassword: string;
-  username?: string;
-}): { success: boolean; player?: Player; error?: string } {
-  const { playerId, newPassword, username } = params;
-
-  if (!newPassword || newPassword.length < 4) {
-    return {
-      success: false,
-      error: 'New password must be at least 4 characters long.',
-    };
-  }
-
-  const players = getTributes();
-  const playerIdx = players.findIndex((p) => p.id === playerId);
-  if (playerIdx < 0) {
-    return { success: false, error: 'Registered player not found.' };
-  }
-
-  const player = players[playerIdx];
-  const creds = getTributeCredentials();
-
-  // Locate any existing credential entry for this playerId
-  const existingCredKey = Object.keys(creds).find(
-    (key) => creds[key].playerId === playerId
-  );
-
-  const requestedUsername = username?.trim();
-  const finalUsername =
-    requestedUsername || player.username?.trim() || existingCredKey || '';
-  const usernameKey = finalUsername.toLowerCase();
-
-  if (!finalUsername || finalUsername.length < 3 || !/^[a-zA-Z0-9_.\-]+$/.test(finalUsername)) {
-    return {
-      success: false,
-      error: 'Username must be at least 3 characters (letters, numbers, _, ., or - only, no spaces).',
-    };
-  }
-
-  // Ensure username isn't taken by a different player
-  const conflictingCred = creds[usernameKey];
-  if (conflictingCred && conflictingCred.playerId !== playerId) {
-    return {
-      success: false,
-      error: 'That username is already assigned to another player.',
-    };
-  }
-  const conflictingPlayer = players.find(
-    (p) => p.id !== playerId && p.username?.toLowerCase() === usernameKey
-  );
-  if (conflictingPlayer) {
-    return {
-      success: false,
-      error: 'That username is already assigned to another player.',
-    };
-  }
-
-  // Remove stale credential key if username changed
-  if (existingCredKey && existingCredKey !== usernameKey) {
-    delete creds[existingCredKey];
-    void deleteCredentialCloud(existingCredKey);
-  }
-
-  const salt = generateSalt();
-  const passwordHash = hashTributePassword(newPassword, salt);
-  creds[usernameKey] = {
-    playerId,
-    passwordHash,
-  };
-  saveTributeCredentials(creds);
-  void pushCredential(usernameKey, playerId, passwordHash);
-
-  // Sync player.username if newly set or updated
-  if (player.username !== finalUsername) {
-    players[playerIdx] = { ...player, username: finalUsername };
-    saveTributes(players);
-    void pushPlayer(players[playerIdx]);
-  }
-
-  return { success: true, player: players[playerIdx] };
-}
-
-/**
- * Permanently deletes a registered player account and cleans up their credentials,
- * queue entry, staged pre-ready matches, and session attendance references.
+ * Permanently deletes a registered player account (Gamemaker admin action or self-deletion)
+ * and cleans up queue entry, queue request, pre-ready matches, and session attendance references.
  */
 export function deleteTributeAccountByGamemaker(
   playerId: string
@@ -972,26 +849,18 @@ export function deleteTributeAccountByGamemaker(
   saveTributes(updatedPlayers);
   void deletePlayerCloud(playerId);
 
-  // Remove stored login credentials for this player
-  const creds = getTributeCredentials();
-  let credsChanged = false;
-  Object.keys(creds).forEach((usernameKey) => {
-    if (creds[usernameKey].playerId === playerId) {
-      delete creds[usernameKey];
-      void deleteCredentialCloud(usernameKey);
-      credsChanged = true;
-    }
-  });
-  if (credsChanged) {
-    saveTributeCredentials(creds);
-  }
-
-  // Remove from queue
+  // Remove from queue & pending requests
   const queue = getQueue();
   const filteredQueue = queue.filter((entry) => entry.playerId !== playerId);
   if (filteredQueue.length !== queue.length) {
     saveQueue(filteredQueue);
     void deleteQueueEntryCloud(playerId);
+  }
+  const reqs = getQueueRequests();
+  const filteredReqs = reqs.filter((r) => r.playerId !== playerId);
+  if (filteredReqs.length !== reqs.length) {
+    saveQueueRequests(filteredReqs);
+    void deleteQueueRequestCloud(playerId);
   }
 
   // Remove any staged pre-ready matches involving this player
@@ -1078,48 +947,60 @@ export function updatePlayerProfile(
 
   players[idx] = target;
   saveTributes(players);
-  void pushPlayer(target);
-
-  // Sync queue entries
-  const queue = getQueue();
-  const updatedQueueEntries: QueueEntry[] = [];
-  queue.forEach((q) => {
-    if (q.playerId === playerId) {
-      q.playerName = target.name;
-      q.playerCategory = target.category;
-      q.playerDistrict = target.district;
-      q.avatarUrl = target.avatarUrl;
-      updatedQueueEntries.push(q);
-    }
-  });
-  if (updatedQueueEntries.length > 0) {
-    saveQueue(queue);
-    const sid = getEnteredReapingSessionId() || getActiveSessionId();
-    updatedQueueEntries.forEach((q) => void pushQueueEntry(q, sid));
+  if (getCachedIsGamemaker()) {
+    void pushPlayer(target);
+  } else if (getCachedAuthUser()?.uid === playerId) {
+    void updateOwnPlayerProfileCloud(playerId, {
+      name: target.name,
+      category: target.category,
+      district: target.district,
+      avatarUrl: target.avatarUrl,
+      bio: target.bio,
+      isProfilePublic: target.isProfilePublic,
+    });
   }
 
-  // Sync active court matches
-  const courts = getCourts();
-  const updatedCourts = new Set<Court>();
-  const syncMatchPlayer = (court: Court, p?: Player): Player | undefined => {
-    if (!p) return p;
-    if (p.id === playerId) {
-      updatedCourts.add(court);
-      return { ...target };
+  // Sync queue & courts only when authorized as Gamemaker admin
+  if (getCachedIsGamemaker()) {
+    const queue = getQueue();
+    const updatedQueueEntries: QueueEntry[] = [];
+    queue.forEach((q) => {
+      if (q.playerId === playerId) {
+        q.playerName = target.name;
+        q.playerCategory = target.category;
+        q.playerDistrict = target.district;
+        q.avatarUrl = target.avatarUrl;
+        updatedQueueEntries.push(q);
+      }
+    });
+    if (updatedQueueEntries.length > 0) {
+      saveQueue(queue);
+      const sid = getEnteredReapingSessionId() || getActiveSessionId();
+      updatedQueueEntries.forEach((q) => void pushQueueEntry(q, sid));
     }
-    return p;
-  };
-  courts.forEach((c) => {
-    if (c.currentMatch) {
-      c.currentMatch.team1.player1 = syncMatchPlayer(c, c.currentMatch.team1.player1) || c.currentMatch.team1.player1;
-      c.currentMatch.team1.player2 = syncMatchPlayer(c, c.currentMatch.team1.player2);
-      c.currentMatch.team2.player1 = syncMatchPlayer(c, c.currentMatch.team2.player1) || c.currentMatch.team2.player1;
-      c.currentMatch.team2.player2 = syncMatchPlayer(c, c.currentMatch.team2.player2);
+
+    const courts = getCourts();
+    const updatedCourts = new Set<Court>();
+    const syncMatchPlayer = (court: Court, p?: Player): Player | undefined => {
+      if (!p) return p;
+      if (p.id === playerId) {
+        updatedCourts.add(court);
+        return { ...target };
+      }
+      return p;
+    };
+    courts.forEach((c) => {
+      if (c.currentMatch) {
+        c.currentMatch.team1.player1 = syncMatchPlayer(c, c.currentMatch.team1.player1) || c.currentMatch.team1.player1;
+        c.currentMatch.team1.player2 = syncMatchPlayer(c, c.currentMatch.team1.player2);
+        c.currentMatch.team2.player1 = syncMatchPlayer(c, c.currentMatch.team2.player1) || c.currentMatch.team2.player1;
+        c.currentMatch.team2.player2 = syncMatchPlayer(c, c.currentMatch.team2.player2);
+      }
+    });
+    if (updatedCourts.size > 0) {
+      saveCourts(courts);
+      updatedCourts.forEach((c) => void pushCourt(c));
     }
-  });
-  if (updatedCourts.size > 0) {
-    saveCourts(courts);
-    updatedCourts.forEach((c) => void pushCourt(c));
   }
 
   return target;
@@ -1136,13 +1017,74 @@ export function saveQueue(queue: QueueEntry[]): void {
   localStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify(queue));
 }
 
+export function getQueueRequests(): QueueRequest[] {
+  if (typeof window === 'undefined') return [];
+  const stored = localStorage.getItem(STORAGE_KEYS.QUEUE_REQUESTS);
+  if (!stored) return [];
+  try {
+    return JSON.parse(stored);
+  } catch {
+    return [];
+  }
+}
+
+export function saveQueueRequests(requests: QueueRequest[]): void {
+  localStorage.setItem(STORAGE_KEYS.QUEUE_REQUESTS, JSON.stringify(requests));
+}
+
+export function getSponsorGiftEntries(): SponsorGiftEntry[] {
+  if (typeof window === 'undefined') return [];
+  const stored = localStorage.getItem(STORAGE_KEYS.SPONSOR_GIFTS);
+  if (!stored) return [];
+  try {
+    return JSON.parse(stored);
+  } catch {
+    return [];
+  }
+}
+
+export function saveSponsorGiftEntries(entries: SponsorGiftEntry[]): void {
+  localStorage.setItem(STORAGE_KEYS.SPONSOR_GIFTS, JSON.stringify(entries));
+}
+
 export function addToQueue(player: Player): QueueEntry[] {
   const queue = getQueue();
-  // check if already in queue
   const idx = queue.findIndex((q) => q.playerId === player.id);
   if (idx >= 0) return queue;
 
   const activeSessionId = getEnteredReapingSessionId() || getActiveSessionId();
+  const isAdmin = getCachedIsGamemaker();
+
+  // Regular authenticated users submit a self-owned check-in request;
+  // only the Gamemaker admin account can write to the official global queue.
+  if (!isAdmin) {
+    const req: QueueRequest = {
+      playerId: player.id,
+      playerName: player.name,
+      playerCategory: player.category,
+      playerDistrict: CATEGORY_TO_DISTRICT[player.category] || player.district,
+      avatarUrl: player.avatarUrl,
+      sessionId: activeSessionId,
+      requestedAt: Date.now(),
+    };
+    const reqs = getQueueRequests().filter((r) => r.playerId !== player.id);
+    reqs.push(req);
+    saveQueueRequests(reqs);
+    void pushQueueRequest(req);
+
+    if (activeSessionId && !player.sessionsJoined.includes(activeSessionId)) {
+      player.sessionsJoined.push(activeSessionId);
+      const players = getTributes();
+      const pIdx = players.findIndex((p) => p.id === player.id);
+      if (pIdx >= 0) {
+        players[pIdx] = player;
+        saveTributes(players);
+      }
+      void appendPlayerSessionJoined(player.id, activeSessionId);
+    }
+    return queue;
+  }
+
   const entry: QueueEntry = {
     id: `q-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
     playerId: player.id,
@@ -1157,7 +1099,11 @@ export function addToQueue(player: Player): QueueEntry[] {
   saveQueue(queue);
   void pushQueueEntry(entry, activeSessionId);
 
-  // Mark session joined atomically across all connected devices
+  // Clear any pending request for this player
+  const reqs = getQueueRequests().filter((r) => r.playerId !== player.id);
+  saveQueueRequests(reqs);
+  void deleteQueueRequestCloud(player.id);
+
   if (activeSessionId && !player.sessionsJoined.includes(activeSessionId)) {
     player.sessionsJoined.push(activeSessionId);
     const players = getTributes();
@@ -1172,11 +1118,64 @@ export function addToQueue(player: Player): QueueEntry[] {
   return queue;
 }
 
+export function approveQueueRequest(playerId: string): QueueEntry[] {
+  if (!getCachedIsGamemaker()) return getQueue();
+  const req = getQueueRequests().find((r) => r.playerId === playerId);
+  const player = getTributes().find((p) => p.id === playerId);
+  if (player) {
+    return addToQueue(player);
+  }
+  if (req) {
+    const queue = getQueue();
+    if (!queue.some((q) => q.playerId === req.playerId)) {
+      const entry: QueueEntry = {
+        id: `q-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+        playerId: req.playerId,
+        playerName: req.playerName,
+        playerCategory: req.playerCategory,
+        playerDistrict: req.playerDistrict,
+        avatarUrl: req.avatarUrl,
+        joinedAt: req.requestedAt || Date.now(),
+      };
+      queue.push(entry);
+      saveQueue(queue);
+      void pushQueueEntry(entry, req.sessionId);
+    }
+    dismissQueueRequest(req.playerId);
+    return queue;
+  }
+  return getQueue();
+}
+
+export function approveAllQueueRequests(): QueueEntry[] {
+  if (!getCachedIsGamemaker()) return getQueue();
+  const requests = [...getQueueRequests()];
+  requests.forEach((req) => {
+    approveQueueRequest(req.playerId);
+  });
+  void clearQueueRequestsCloud(requests.map((r) => r.playerId));
+  return getQueue();
+}
+
+export function dismissQueueRequest(playerId: string): QueueRequest[] {
+  const next = getQueueRequests().filter((r) => r.playerId !== playerId);
+  saveQueueRequests(next);
+  void deleteQueueRequestCloud(playerId);
+  return next;
+}
+
 export function removeFromQueue(playerId: string): QueueEntry[] {
-  const queue = getQueue().filter((q) => q.playerId !== playerId);
-  saveQueue(queue);
-  void deleteQueueEntryCloud(playerId);
-  return queue;
+  const reqs = getQueueRequests().filter((r) => r.playerId !== playerId);
+  saveQueueRequests(reqs);
+  void deleteQueueRequestCloud(playerId);
+
+  if (getCachedIsGamemaker()) {
+    const queue = getQueue().filter((q) => q.playerId !== playerId);
+    saveQueue(queue);
+    void deleteQueueEntryCloud(playerId);
+    return queue;
+  }
+  return getQueue();
 }
 
 // Courts APIs
@@ -1867,58 +1866,34 @@ export function submitSponsorGifts(payload: SponsorGiftPayload): void {
   const matchMonth = matchSess?.month || fallbackMonth;
   const sessionId = match?.sessionId || getActiveSessionId();
 
+  const existingEntries = getSponsorGiftEntries();
+  const newEntries: SponsorGiftEntry[] = [];
+
   payload.recipients.forEach((rec) => {
-    const recipient = tributes.find((t) => t.id === rec.playerId);
-    if (!recipient) return;
-
-    if (!recipient.sponsorGifts) {
-      recipient.sponsorGifts = {};
-    }
-    if (!recipient.monthlySponsorGifts) {
-      recipient.monthlySponsorGifts = {};
-    }
-    if (!recipient.monthlySponsorGifts[matchMonth]) {
-      const hasPriorBaselineInMonth =
-        matchMonth === '2026-11' ||
-        recipient.sessionsJoined.some((sid) => sessions.find((s) => s.id === sid)?.month === matchMonth);
-      recipient.monthlySponsorGifts[matchMonth] = hasPriorBaselineInMonth
-        ? { ...recipient.sponsorGifts }
-        : {};
-    }
-    if (!recipient.sessionSponsorGifts) {
-      recipient.sessionSponsorGifts = {};
-    }
-    if (!recipient.sessionSponsorGifts[sessionId]) {
-      recipient.sessionSponsorGifts[sessionId] = {};
-    }
-
-    // Add technical skill (Required)
-    recipient.sponsorGifts[rec.technicalSkill] =
-      (recipient.sponsorGifts[rec.technicalSkill] || 0) + 1;
-    recipient.monthlySponsorGifts[matchMonth][rec.technicalSkill] =
-      (recipient.monthlySponsorGifts[matchMonth][rec.technicalSkill] || 0) + 1;
-    recipient.sessionSponsorGifts[sessionId][rec.technicalSkill] =
-      (recipient.sessionSponsorGifts[sessionId][rec.technicalSkill] || 0) + 1;
-
-    // Add character trait (Optional)
-    if (rec.characterTrait) {
-      recipient.sponsorGifts[rec.characterTrait] =
-        (recipient.sponsorGifts[rec.characterTrait] || 0) + 1;
-      recipient.monthlySponsorGifts[matchMonth][rec.characterTrait] =
-        (recipient.monthlySponsorGifts[matchMonth][rec.characterTrait] || 0) + 1;
-      recipient.sessionSponsorGifts[sessionId][rec.characterTrait] =
-        (recipient.sessionSponsorGifts[sessionId][rec.characterTrait] || 0) + 1;
-    }
+    const giftId = `${payload.matchId}_${payload.giverId}_${rec.playerId}`.replace(/[^a-zA-Z0-9_\-]/g, '_');
+    if (existingEntries.some((e) => e.id === giftId)) return;
+    const entry: SponsorGiftEntry = {
+      id: giftId,
+      matchId: payload.matchId,
+      sessionId,
+      month: matchMonth,
+      giverId: payload.giverId,
+      recipientId: rec.playerId,
+      technicalSkill: rec.technicalSkill,
+      characterTrait: rec.characterTrait || null,
+      createdAt: Date.now(),
+    };
+    newEntries.push(entry);
+    existingEntries.push(entry);
+    void pushSponsorGiftEntry(entry);
   });
 
-  saveTributes(tributes);
-  const recipientIds = new Set(payload.recipients.map((r) => r.playerId));
-  tributes
-    .filter((t) => recipientIds.has(t.id))
-    .forEach((t) => void pushPlayer(t));
+  if (newEntries.length > 0) {
+    saveSponsorGiftEntries(existingEntries);
+  }
 
-  // Mark match as kudos submitted by this giver
-  if (match) {
+  // If Gamemaker is submitting directly, also persist into matchHistory
+  if (getCachedIsGamemaker() && match) {
     if (!match.kudosSubmittedBy.includes(payload.giverId)) {
       match.kudosSubmittedBy.push(payload.giverId);
       saveMatchHistory(history);
@@ -1926,7 +1901,7 @@ export function submitSponsorGifts(payload: SponsorGiftPayload): void {
     }
   }
 
-  // Automatically re-join the giver into The Reaping queue
+  // Automatically re-join (or submit queue request for) the giver
   const giver = tributes.find((t) => t.id === payload.giverId);
   if (giver) {
     addToQueue(giver);
@@ -2099,10 +2074,14 @@ export function getPlayerMatchStatus(playerId: string): {
 
   // 2. Did player finish a recent match without submitting kudos?
   const history = getMatchHistory();
+  const giftEntries = getSponsorGiftEntries();
   for (const m of history) {
     const inT1 = m.team1.player1.id === playerId || m.team1.player2?.id === playerId;
     const inT2 = m.team2.player1.id === playerId || m.team2.player2?.id === playerId;
-    if ((inT1 || inT2) && !m.kudosSubmittedBy.includes(playerId)) {
+    const alreadySubmittedViaGifts = giftEntries.some(
+      (g) => g.matchId === m.id && g.giverId === playerId
+    );
+    if ((inT1 || inT2) && !m.kudosSubmittedBy.includes(playerId) && !alreadySubmittedViaGifts) {
       return { pendingKudosMatch: m };
     }
   }
@@ -2130,7 +2109,7 @@ export function calculateEstimatedWaitTime(
 }
 
 /**
- * Gamemaker / Organizer Access Control
+ * Gamemaker / Organizer Access Control (backed by Firebase Google Sign-In & Firestore admin rules)
  */
 export function getGamemakerAuth(): GamemakerAuth {
   if (typeof window === 'undefined') return { isAuthorized: false, gamemakerName: '' };
@@ -2147,35 +2126,10 @@ export function setGamemakerAuth(auth: GamemakerAuth): void {
   localStorage.setItem(STORAGE_KEYS.GAMEMAKER_AUTH, JSON.stringify(auth));
 }
 
-export const GAMEMAKER_ORGANIZERS = ['Eunice', 'Hiro', 'Tiara'] as const;
-export type GamemakerOrganizer = (typeof GAMEMAKER_ORGANIZERS)[number];
-
-const ORGANIZER_PASSCODE_DIGESTS: Record<GamemakerOrganizer, string> = {
-  Eunice: '30ff513c76b0fced',
-  Hiro: '2744d85870fb586a',
-  Tiara: '636c3782ac92100d',
-};
-
-function digestOrganizerPasscode(organizer: string, passcode: string): string {
-  const input = `tsg-gm:${organizer}:${passcode}`;
-  let h1 = 0x811c9dc5;
-  let h2 = 0x9e3779b9;
-  for (let i = 0; i < input.length; i++) {
-    const ch = input.charCodeAt(i);
-    h1 ^= ch;
-    h1 = Math.imul(h1, 0x01000193);
-    h2 ^= ch + (i + 1) * 31;
-    h2 = Math.imul(h2, 0x85ebca6b);
-  }
-  return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
-}
-
-export function verifyGamemakerPasscode(organizer: GamemakerOrganizer, passcode: string): boolean {
-  const trimmed = passcode.trim();
-  if (!trimmed) return false;
-  const expected = ORGANIZER_PASSCODE_DIGESTS[organizer];
-  if (!expected) return false;
-  return digestOrganizerPasscode(organizer, trimmed) === expected;
+export async function signOutAllAuth(): Promise<void> {
+  signOutCurrentPlayer();
+  setGamemakerAuth({ isAuthorized: false, gamemakerName: '' });
+  await signOutFirebaseAuth();
 }
 
 /**

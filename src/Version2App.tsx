@@ -24,7 +24,7 @@ import {
 } from './types';
 import {
   initializeStorage,
-  getTributes,
+  getTributesWithLiveGifts,
   getCurrentPlayer,
   getQueue,
   getCourts,
@@ -35,14 +35,14 @@ import {
   getGamemakerAuth,
   setGamemakerAuth,
   getEnteredReapingSessionId,
-  signOutCurrentPlayer,
+  signOutAllAuth,
   resolveAndEnterSessionByCodeOrQr,
   getPendingQrPayload,
   setPendingQrPayload,
   extractQrSessionLabel,
 } from './utils/storage';
 import { getCurrentManilaMonthKey, getManilaMonthKey } from './utils/ranking';
-import { subscribeToCloudUpdates } from './utils/cloudSync';
+import { getCachedAuthUser, subscribeToCloudUpdates } from './utils/cloudSync';
 import {
   isSoundEnabled,
   setSoundEnabled,
@@ -174,7 +174,7 @@ export const Version2App: React.FC<Version2AppProps> = ({
 
   // Initialize data on load
   const refreshData = () => {
-    const tributes = getTributes();
+    const tributes = getTributesWithLiveGifts();
     const currPlayer = getCurrentPlayer();
     const q = getQueue();
     const c = getCourts();
@@ -310,7 +310,10 @@ export const Version2App: React.FC<Version2AppProps> = ({
     const auth = { isAuthorized: false, gamemakerName: '' };
     setGamemakerAuth(auth);
     setGamemakerAuthLocal(auth);
+    setCurrentPlayer(null);
+    setEnteredSessionId(null);
     setActiveTab('queue');
+    void signOutAllAuth().finally(() => refreshData());
   };
 
   const handleLandingAuthenticated = (player: Player) => {
@@ -344,11 +347,10 @@ export const Version2App: React.FC<Version2AppProps> = ({
   };
 
   const handleSignOut = () => {
-    signOutCurrentPlayer();
     setCurrentPlayer(null);
     setEnteredSessionId(null);
     setIsPlayerModalOpen(false);
-    refreshData();
+    void signOutAllAuth().finally(() => refreshData());
   };
 
   const activeSessionId = activeSession?.id || sessions[0]?.id || 'SHUTTLE-75-QUARTER';
@@ -366,11 +368,22 @@ export const Version2App: React.FC<Version2AppProps> = ({
 
   // Step 1: Landing Page for Sign In / Sign Up (unless Gamemaker is signed in)
   if (!gamemakerAuth.isAuthorized && !currentPlayer) {
+    const authUser = getCachedAuthUser();
+    const pendingGoogleUser = authUser
+      ? {
+          uid: authUser.uid,
+          email: authUser.email,
+          displayName: authUser.displayName,
+          photoURL: authUser.photoURL,
+        }
+      : null;
+
     return (
       <>
         <LandingGate
           tributes={allTributes}
           pendingQrSessionId={pendingUrlSessionId}
+          pendingGoogleUser={pendingGoogleUser}
           onAuthenticated={handleLandingAuthenticated}
           onOpenGamemakerAuthModal={() => setIsGamemakerAuthModalOpen(true)}
           theme={theme}

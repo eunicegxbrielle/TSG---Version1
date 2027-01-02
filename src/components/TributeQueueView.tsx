@@ -31,6 +31,7 @@ import {
   calculateEstimatedWaitTime,
   getPlayerPreReadyInfo,
   getPreReadyMatches,
+  getQueueRequests,
 } from '../utils/storage';
 import {
   announcePreReadyAlert,
@@ -101,6 +102,9 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
   // Check queue status
   const queueIndex = queue.findIndex((q) => q.playerId === currentPlayer.id);
   const isInQueue = queueIndex >= 0;
+  const myQueueRequest = !isInQueue
+    ? getQueueRequests().find((r) => r.playerId === currentPlayer.id)
+    : undefined;
   const isNextInQueue = queueIndex >= 0 && queueIndex < 4;
   const estimatedWaitMin = isInQueue ? calculateEstimatedWaitTime(queueIndex, courts.length) : 0;
 
@@ -397,6 +401,34 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
               >
                 <LogOut className="w-4 h-4" />
                 Withdraw from the Games
+              </button>
+            </div>
+          ) : myQueueRequest ? (
+            /* User sent a request awaiting Gamemaker approval into the official queue */
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-amber-500/15 border-2 border-amber-500/50 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                  <Clock className="w-6 h-6 animate-pulse" />
+                </div>
+                <div className="min-w-0">
+                  <span className="px-2 py-0.5 rounded text-xs font-mono font-bold uppercase tracking-wider bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40 inline-block">
+                    Pending Approval
+                  </span>
+                  <h3 className="font-cinzel text-base sm:text-lg font-bold text-stone-900 dark:text-amber-100 mt-1">
+                    Reaping Request Sent — Waiting for Gamemaker
+                  </h3>
+                  <p className="text-xs sm:text-sm text-stone-600 dark:text-neutral-400 mt-0.5">
+                    Your entry as {myQueueRequest.playerCategory} ({CATEGORY_TO_DISTRICT[myQueueRequest.playerCategory] || myQueueRequest.playerDistrict}) will appear in the official queue once approved.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                onClick={handleLeaveQueue}
+                className="w-full md:w-auto min-h-[44px] py-3 px-5 bg-stone-100 dark:bg-neutral-800/80 hover:bg-stone-200 dark:hover:bg-neutral-800 text-stone-700 dark:text-neutral-300 hover:text-stone-900 dark:hover:text-white border border-stone-300 dark:border-neutral-700/60 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 shrink-0"
+              >
+                <LogOut className="w-4 h-4" />
+                Cancel Request
               </button>
             </div>
           ) : (

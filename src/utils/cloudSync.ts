@@ -13,60 +13,86 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  User,
+} from 'firebase/auth';
+import {
+  auth,
+  db,
+  googleProvider,
+  handleFirestoreError,
+  OperationType,
+  PRIMARY_GAMEMAKER_EMAIL,
+} from '../firebase';
 import {
   Court,
   CourtMatch,
   Player,
   PreReadyMatch,
   QueueEntry,
+  QueueRequest,
   QueueSession,
+  SponsorGiftEntry,
 } from '../types';
 import { getManilaMonthKey } from './ranking';
-
-export interface CloudCredentialRecord {
-  usernameKey: string;
-  playerId: string;
-  passwordHash: string;
-  updatedAt: number;
-}
 
 export interface CloudSyncCallbacks {
   onActiveSessionId: (sessionId: string) => void;
   onPlayers: (players: Player[]) => void;
-  onCredentials: (creds: Record<string, { playerId: string; passwordHash: string }>) => void;
   onSessions: (sessions: QueueSession[]) => void;
   onQueue: (queue: QueueEntry[]) => void;
+  onQueueRequests: (requests: QueueRequest[]) => void;
   onCourts: (courts: Court[]) => void;
   onPreReadyMatches: (matches: PreReadyMatch[]) => void;
   onMatchHistory: (matches: CourtMatch[]) => void;
+  onSponsorGifts: (gifts: SponsorGiftEntry[]) => void;
+  onAuthChanged?: (user: User | null, isAdmin: boolean) => void;
 }
 
 type UpdateListener = () => void;
 
 const updateListeners = new Set<UpdateListener>();
 let activeUnsubscribers: Unsubscribe[] = [];
-let syncInitialized = false;
+let authUnsubscriber: Unsubscribe | null = null;
+let storedCallbacks: CloudSyncCallbacks | null = null;
+let listenersAttached = false;
 let cloudAvailable = true;
+let cachedIsAdmin = false;
+let currentAuthUser: User | null = null;
 
 const syncedFlags = {
   appState: false,
   players: false,
-  credentials: false,
   sessions: false,
   queue: false,
+  queueRequests: false,
   courts: false,
   preReadyMatches: false,
   matchHistory: false,
+  sponsorGifts: false,
 };
 
 let initialSyncResolvers: Array<() => void> = [];
+
+function resetSyncedFlags(): void {
+  syncedFlags.appState = false;
+  syncedFlags.players = false;
+  syncedFlags.sessions = false;
+  syncedFlags.queue = false;
+  syncedFlags.queueRequests = false;
+  syncedFlags.courts = false;
+  syncedFlags.preReadyMatches = false;
+  syncedFlags.matchHistory = false;
+  syncedFlags.sponsorGifts = false;
+}
 
 function checkInitialSyncComplete(): void {
   const coreReady =
     syncedFlags.appState &&
     syncedFlags.players &&
-    syncedFlags.credentials &&
     syncedFlags.sessions &&
     syncedFlags.queue &&
     syncedFlags.courts;
@@ -78,10 +104,10 @@ function checkInitialSyncComplete(): void {
 }
 
 export function isInitialCloudSyncDone(): boolean {
+  if (!auth.currentUser) return true;
   return (
     syncedFlags.appState &&
     syncedFlags.players &&
-    syncedFlags.credentials &&
     syncedFlags.sessions &&
     syncedFlags.queue &&
     syncedFlags.courts
@@ -89,7 +115,12 @@ export function isInitialCloudSyncDone(): boolean {
 }
 
 export function waitForInitialCloudSync(timeoutMs: number = 3500): Promise<void> {
-  if (typeof window === 'undefined' || !cloudAvailable || isInitialCloudSyncDone()) {
+  if (
+    typeof window === 'undefined' ||
+    !cloudAvailable ||
+    !auth.currentUser ||
+    isInitialCloudSyncDone()
+  ) {
     return Promise.resolve();
   }
   return new Promise((resolve) => {
@@ -121,6 +152,101 @@ function emitCloudUpdate(): void {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Firebase Google Sign-In & Role Helpers
+// ---------------------------------------------------------------------------
+
+export function isPrimaryGamemakerEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return email.trim().toLowerCase() === PRIMARY_GAMEMAKER_EMAIL.toLowerCase();
+}
+
+export async function checkIsGamemakerAdmin(user: User | null): Promise<boolean> {
+  if (!user) return false;
+  if (user.emailVerified && isPrimaryGamemakerEmail(user.email)) {
+    return true;
+  }
+  try {
+    const snap = await getDoc(doc(db, 'admins', user.uid));
+    return snap.exists();
+  } catch {
+    return false;
+  }
+}
+
+export function getCachedAuthUser(): User | null {
+  return currentAuthUser || auth.currentUser;
+}
+
+export function getCachedIsGamemaker(): boolean {
+  return cachedIsAdmin;
+}
+
+export async function signInWithGoogle(): Promise<{
+  success: boolean;
+  user?: User;
+  isAdmin?: boolean;
+  error?: string;
+}> {
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    const user = result.user;
+    const isAdmin = await checkIsGamemakerAdmin(user);
+    currentAuthUser = user;
+    cachedIsAdmin = isAdmin;
+    if (storedCallbacks && !listenersAttached) {
+      attachFirestoreListeners(storedCallbacks);
+    }
+    await waitForInitialCloudSync(3500);
+    emitCloudUpdate();
+    return { success: true, user, isAdmin };
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code || '';
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      return { success: false, error: 'Google sign-in was cancelled.' };
+    }
+    if (code === 'auth/popup-blocked') {
+      return {
+        success: false,
+        error: 'Pop-up was blocked by your browser. Please allow pop-ups and try again.',
+      };
+    }
+    return {
+      success: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : 'Could not sign in with Google. Please try again.',
+    };
+  }
+}
+
+export async function signOutFirebaseAuth(): Promise<void> {
+  stopFirestoreListeners();
+  currentAuthUser = null;
+  cachedIsAdmin = false;
+  try {
+    await signOut(auth);
+  } catch (err) {
+    console.error('Sign out error:', err);
+  }
+  emitCloudUpdate();
+}
+
+export function waitForAuthReady(): Promise<User | null> {
+  if (typeof window === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const unsub = onAuthStateChanged(auth, (user) => {
+      unsub();
+      resolve(user);
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Compaction & Sanitization Helpers
+// ---------------------------------------------------------------------------
+
 /**
  * Recursively strips all `undefined` properties so Firestore never rejects writes.
  */
@@ -149,16 +275,13 @@ function sanitizeAvatarUrl(url?: string): string | undefined {
   return url;
 }
 
-/**
- * Compact player snapshot stored inside court matches, pre-ready matches, and match history.
- * Strips large base64 avatars (UI resolves live avatars from the players collection).
- */
 export function compactPlayerSnapshot(player: Player): Player {
   const { avatarUrl: _ignoredAvatar, ...rest } = player;
   return stripUndefinedDeep({
     id: rest.id,
     name: rest.name,
     username: rest.username,
+    email: rest.email,
     district: rest.district,
     category: rest.category,
     avatarSeed: rest.avatarSeed,
@@ -254,6 +377,7 @@ export function compactPlayerForCloud(player: Player): Record<string, unknown> {
     id: player.id,
     name: String(player.name || 'Tribute').slice(0, 120),
     username: player.username ? String(player.username).slice(0, 64) : undefined,
+    email: player.email ? String(player.email).slice(0, 160) : undefined,
     category: player.category,
     district: String(player.district || 'District 1').slice(0, 40),
     avatarUrl: safeAvatar,
@@ -314,20 +438,20 @@ export function compactCourtForCloud(court: Court): Record<string, unknown> {
   });
 }
 
-/**
- * Starts real-time Firestore `onSnapshot` listeners for all shared collections.
- * Safe to call multiple times (no-ops if already initialized).
- */
-export function initCloudSync(callbacks: CloudSyncCallbacks): void {
-  if (typeof window === 'undefined' || syncInitialized) return;
-  syncInitialized = true;
+// ---------------------------------------------------------------------------
+// Authenticated Real-Time Listeners
+// ---------------------------------------------------------------------------
+
+function attachFirestoreListeners(callbacks: CloudSyncCallbacks): void {
+  if (typeof window === 'undefined' || listenersAttached || !auth.currentUser) return;
+  listenersAttached = true;
+  resetSyncedFlags();
 
   try {
     // 1. Global active session ID
-    const appStateRef = doc(db, 'appState', 'global');
     activeUnsubscribers.push(
       onSnapshot(
-        appStateRef,
+        doc(db, 'appState', 'global'),
         (snap) => {
           syncedFlags.appState = true;
           if (snap.exists()) {
@@ -347,19 +471,16 @@ export function initCloudSync(callbacks: CloudSyncCallbacks): void {
       )
     );
 
-    // 2. Registered players directory (always global across all sessions)
-    const playersQuery = query(collection(db, 'players'), limit(500));
+    // 2. Registered players directory
     activeUnsubscribers.push(
       onSnapshot(
-        playersQuery,
+        query(collection(db, 'players'), limit(500)),
         (snap) => {
           syncedFlags.players = true;
           const list: Player[] = [];
           snap.forEach((docSnap) => {
             const data = docSnap.data() as Player;
-            if (data && data.id) {
-              list.push(data);
-            }
+            if (data && data.id) list.push(data);
           });
           callbacks.onPlayers(list);
           checkInitialSyncComplete();
@@ -373,40 +494,10 @@ export function initCloudSync(callbacks: CloudSyncCallbacks): void {
       )
     );
 
-    // 3. Isolated login credentials
-    const credsQuery = query(collection(db, 'credentials'), limit(500));
+    // 3. Sessions
     activeUnsubscribers.push(
       onSnapshot(
-        credsQuery,
-        (snap) => {
-          syncedFlags.credentials = true;
-          const creds: Record<string, { playerId: string; passwordHash: string }> = {};
-          snap.forEach((docSnap) => {
-            const data = docSnap.data() as CloudCredentialRecord;
-            if (data && data.playerId && data.passwordHash) {
-              creds[docSnap.id] = {
-                playerId: data.playerId,
-                passwordHash: data.passwordHash,
-              };
-            }
-          });
-          callbacks.onCredentials(creds);
-          checkInitialSyncComplete();
-          emitCloudUpdate();
-        },
-        (error) => {
-          syncedFlags.credentials = true;
-          checkInitialSyncComplete();
-          handleFirestoreError(error, OperationType.LIST, 'credentials');
-        }
-      )
-    );
-
-    // 4. Sessions
-    const sessionsQuery = query(collection(db, 'sessions'), limit(100));
-    activeUnsubscribers.push(
-      onSnapshot(
-        sessionsQuery,
+        query(collection(db, 'sessions'), limit(100)),
         (snap) => {
           syncedFlags.sessions = true;
           const sessions: QueueSession[] = [];
@@ -437,9 +528,7 @@ export function initCloudSync(callbacks: CloudSyncCallbacks): void {
           sessions.sort(
             (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
           );
-          if (sessions.length > 0) {
-            callbacks.onSessions(sessions);
-          }
+          if (sessions.length > 0) callbacks.onSessions(sessions);
           checkInitialSyncComplete();
           emitCloudUpdate();
         },
@@ -451,19 +540,16 @@ export function initCloudSync(callbacks: CloudSyncCallbacks): void {
       )
     );
 
-    // 5. Live Reaping Queue
-    const queueQuery = query(collection(db, 'queue'), limit(200));
+    // 4. Official Live Reaping Queue
     activeUnsubscribers.push(
       onSnapshot(
-        queueQuery,
+        query(collection(db, 'queue'), limit(200)),
         (snap) => {
           syncedFlags.queue = true;
           const queue: QueueEntry[] = [];
           snap.forEach((docSnap) => {
             const data = docSnap.data() as QueueEntry;
-            if (data && data.playerId) {
-              queue.push(data);
-            }
+            if (data && data.playerId) queue.push(data);
           });
           queue.sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
           callbacks.onQueue(queue);
@@ -478,11 +564,32 @@ export function initCloudSync(callbacks: CloudSyncCallbacks): void {
       )
     );
 
-    // 6. Live Arena Courts
-    const courtsQuery = query(collection(db, 'courts'), limit(20));
+    // 5. Pending player queue requests (approved by Gamemaker into official queue)
     activeUnsubscribers.push(
       onSnapshot(
-        courtsQuery,
+        query(collection(db, 'queueRequests'), limit(200)),
+        (snap) => {
+          syncedFlags.queueRequests = true;
+          const requests: QueueRequest[] = [];
+          snap.forEach((docSnap) => {
+            const data = docSnap.data() as QueueRequest;
+            if (data && data.playerId) requests.push(data);
+          });
+          requests.sort((a, b) => (a.requestedAt || 0) - (b.requestedAt || 0));
+          callbacks.onQueueRequests(requests);
+          emitCloudUpdate();
+        },
+        (error) => {
+          syncedFlags.queueRequests = true;
+          handleFirestoreError(error, OperationType.LIST, 'queueRequests');
+        }
+      )
+    );
+
+    // 6. Live Arena Courts
+    activeUnsubscribers.push(
+      onSnapshot(
+        query(collection(db, 'courts'), limit(20)),
         (snap) => {
           syncedFlags.courts = true;
           const courts: Court[] = [];
@@ -499,9 +606,7 @@ export function initCloudSync(callbacks: CloudSyncCallbacks): void {
             }
           });
           courts.sort((a, b) => a.id - b.id);
-          if (courts.length > 0) {
-            callbacks.onCourts(courts);
-          }
+          if (courts.length > 0) callbacks.onCourts(courts);
           checkInitialSyncComplete();
           emitCloudUpdate();
         },
@@ -514,18 +619,15 @@ export function initCloudSync(callbacks: CloudSyncCallbacks): void {
     );
 
     // 7. Pre-ready staged matches
-    const preReadyQuery = query(collection(db, 'preReadyMatches'), limit(100));
     activeUnsubscribers.push(
       onSnapshot(
-        preReadyQuery,
+        query(collection(db, 'preReadyMatches'), limit(100)),
         (snap) => {
           syncedFlags.preReadyMatches = true;
           const list: PreReadyMatch[] = [];
           snap.forEach((docSnap) => {
             const data = docSnap.data() as PreReadyMatch;
-            if (data && data.id) {
-              list.push(data);
-            }
+            if (data && data.id) list.push(data);
           });
           list.sort((a, b) => (a.stagedAt || 0) - (b.stagedAt || 0));
           callbacks.onPreReadyMatches(list);
@@ -539,18 +641,15 @@ export function initCloudSync(callbacks: CloudSyncCallbacks): void {
     );
 
     // 8. Completed match history
-    const historyQuery = query(collection(db, 'matchHistory'), limit(300));
     activeUnsubscribers.push(
       onSnapshot(
-        historyQuery,
+        query(collection(db, 'matchHistory'), limit(300)),
         (snap) => {
           syncedFlags.matchHistory = true;
           const list: CourtMatch[] = [];
           snap.forEach((docSnap) => {
             const data = docSnap.data() as CourtMatch;
-            if (data && data.id) {
-              list.push(data);
-            }
+            if (data && data.id) list.push(data);
           });
           list.sort((a, b) => (b.startTime || 0) - (a.startTime || 0));
           callbacks.onMatchHistory(list);
@@ -562,24 +661,74 @@ export function initCloudSync(callbacks: CloudSyncCallbacks): void {
         }
       )
     );
+
+    // 9. Append-only Sponsor's Gifts
+    activeUnsubscribers.push(
+      onSnapshot(
+        query(collection(db, 'sponsorGifts'), limit(500)),
+        (snap) => {
+          syncedFlags.sponsorGifts = true;
+          const list: SponsorGiftEntry[] = [];
+          snap.forEach((docSnap) => {
+            const data = docSnap.data() as SponsorGiftEntry;
+            if (data && data.id) list.push(data);
+          });
+          callbacks.onSponsorGifts(list);
+          emitCloudUpdate();
+        },
+        (error) => {
+          syncedFlags.sponsorGifts = true;
+          handleFirestoreError(error, OperationType.LIST, 'sponsorGifts');
+        }
+      )
+    );
   } catch (err) {
     cloudAvailable = false;
-    console.error('Failed to initialize Firestore sync:', err);
+    console.error('Failed to attach Firestore listeners:', err);
   }
 }
 
-export function stopCloudSync(): void {
+function stopFirestoreListeners(): void {
   activeUnsubscribers.forEach((unsub) => unsub());
   activeUnsubscribers = [];
-  syncInitialized = false;
+  listenersAttached = false;
+  resetSyncedFlags();
+}
+
+export function initCloudSync(callbacks: CloudSyncCallbacks): void {
+  if (typeof window === 'undefined') return;
+  storedCallbacks = callbacks;
+
+  if (authUnsubscriber) return;
+
+  authUnsubscriber = onAuthStateChanged(auth, async (user) => {
+    currentAuthUser = user;
+    if (user) {
+      cachedIsAdmin = await checkIsGamemakerAdmin(user);
+      attachFirestoreListeners(callbacks);
+    } else {
+      cachedIsAdmin = false;
+      stopFirestoreListeners();
+    }
+    callbacks.onAuthChanged?.(user, cachedIsAdmin);
+    emitCloudUpdate();
+  });
+}
+
+export function stopCloudSync(): void {
+  stopFirestoreListeners();
+  if (authUnsubscriber) {
+    authUnsubscriber();
+    authUnsubscriber = null;
+  }
 }
 
 // ---------------------------------------------------------------------------
-// Targeted Firestore Writers (safe, non-blocking, atomic where needed)
+// Targeted Firestore Writers
 // ---------------------------------------------------------------------------
 
 export async function pushActiveSessionId(sessionId: string): Promise<void> {
-  if (!cloudAvailable || !sessionId) return;
+  if (!cloudAvailable || !auth.currentUser || !cachedIsAdmin || !sessionId) return;
   try {
     await setDoc(doc(db, 'appState', 'global'), {
       activeSessionId: sessionId,
@@ -591,7 +740,7 @@ export async function pushActiveSessionId(sessionId: string): Promise<void> {
 }
 
 export async function pushPlayer(player: Player): Promise<void> {
-  if (!cloudAvailable || !player?.id) return;
+  if (!cloudAvailable || !auth.currentUser || !player?.id) return;
   try {
     await setDoc(doc(db, 'players', player.id), compactPlayerForCloud(player));
   } catch (err) {
@@ -599,11 +748,45 @@ export async function pushPlayer(player: Player): Promise<void> {
   }
 }
 
+/**
+ * Updates strictly profile-owned fields on the signed-in user's own player document.
+ * Complies with Firestore rules preventing non-admins from altering scores or stats.
+ */
+export async function updateOwnPlayerProfileCloud(
+  playerId: string,
+  updates: Partial<
+    Pick<
+      Player,
+      | 'name'
+      | 'username'
+      | 'email'
+      | 'category'
+      | 'district'
+      | 'avatarUrl'
+      | 'avatarSeed'
+      | 'bio'
+      | 'isProfilePublic'
+    >
+  >
+): Promise<void> {
+  if (!cloudAvailable || !auth.currentUser || !playerId) return;
+  const payload = stripUndefinedDeep({
+    ...updates,
+    avatarUrl: sanitizeAvatarUrl(updates.avatarUrl),
+    updatedAt: Date.now(),
+  });
+  try {
+    await updateDoc(doc(db, 'players', playerId), payload);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `players/${playerId}`);
+  }
+}
+
 export async function appendPlayerSessionJoined(
   playerId: string,
   sessionId: string
 ): Promise<void> {
-  if (!cloudAvailable || !playerId || !sessionId) return;
+  if (!cloudAvailable || !auth.currentUser || !playerId || !sessionId) return;
   try {
     await updateDoc(doc(db, 'players', playerId), {
       sessionsJoined: arrayUnion(sessionId),
@@ -615,7 +798,7 @@ export async function appendPlayerSessionJoined(
 }
 
 export async function deletePlayerCloud(playerId: string): Promise<void> {
-  if (!cloudAvailable || !playerId) return;
+  if (!cloudAvailable || !auth.currentUser || !playerId) return;
   try {
     await deleteDoc(doc(db, 'players', playerId));
   } catch (err) {
@@ -623,48 +806,8 @@ export async function deletePlayerCloud(playerId: string): Promise<void> {
   }
 }
 
-export async function pushCredential(
-  usernameKey: string,
-  playerId: string,
-  passwordHash: string
-): Promise<void> {
-  if (!cloudAvailable || !usernameKey || !playerId || !passwordHash) return;
-  try {
-    await setDoc(doc(db, 'credentials', usernameKey), {
-      usernameKey,
-      playerId,
-      passwordHash,
-      updatedAt: Date.now(),
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, `credentials/${usernameKey}`);
-  }
-}
-
-export async function deleteCredentialCloud(usernameKey: string): Promise<void> {
-  if (!cloudAvailable || !usernameKey) return;
-  try {
-    await deleteDoc(doc(db, 'credentials', usernameKey));
-  } catch (err) {
-    handleFirestoreError(err, OperationType.DELETE, `credentials/${usernameKey}`);
-  }
-}
-
-export async function fetchCredentialFromCloud(
-  usernameKey: string
-): Promise<CloudCredentialRecord | null> {
-  if (!cloudAvailable || !usernameKey) return null;
-  try {
-    const snap = await getDoc(doc(db, 'credentials', usernameKey));
-    return snap.exists() ? (snap.data() as CloudCredentialRecord) : null;
-  } catch (err) {
-    handleFirestoreError(err, OperationType.GET, `credentials/${usernameKey}`);
-    return null;
-  }
-}
-
 export async function fetchPlayerFromCloud(playerId: string): Promise<Player | null> {
-  if (!cloudAvailable || !playerId) return null;
+  if (!cloudAvailable || !auth.currentUser || !playerId) return null;
   try {
     const snap = await getDoc(doc(db, 'players', playerId));
     return snap.exists() ? (snap.data() as Player) : null;
@@ -675,7 +818,7 @@ export async function fetchPlayerFromCloud(playerId: string): Promise<Player | n
 }
 
 export async function pushSession(session: QueueSession): Promise<void> {
-  if (!cloudAvailable || !session?.id) return;
+  if (!cloudAvailable || !auth.currentUser || !cachedIsAdmin || !session?.id) return;
   try {
     await setDoc(doc(db, 'sessions', session.id), compactSessionForCloud(session));
   } catch (err) {
@@ -687,7 +830,7 @@ export async function appendSessionAttendeeCloud(
   sessionId: string,
   playerId: string
 ): Promise<void> {
-  if (!cloudAvailable || !sessionId || !playerId) return;
+  if (!cloudAvailable || !auth.currentUser || !sessionId || !playerId) return;
   try {
     await updateDoc(doc(db, 'sessions', sessionId), {
       tributesPresent: arrayUnion(playerId),
@@ -695,7 +838,6 @@ export async function appendSessionAttendeeCloud(
       updatedAt: Date.now(),
     });
   } catch (err) {
-    // If doc does not exist remotely yet, caller falls back to pushSession
     handleFirestoreError(err, OperationType.UPDATE, `sessions/${sessionId}`);
   }
 }
@@ -704,7 +846,7 @@ export async function updateAllSessionsActiveFlag(
   activeSessionId: string,
   sessions: QueueSession[]
 ): Promise<void> {
-  if (!cloudAvailable) return;
+  if (!cloudAvailable || !auth.currentUser || !cachedIsAdmin) return;
   try {
     const batch = writeBatch(db);
     sessions.forEach((sess) => {
@@ -718,7 +860,7 @@ export async function updateAllSessionsActiveFlag(
 }
 
 export async function pushQueueEntry(entry: QueueEntry, sessionId?: string): Promise<void> {
-  if (!cloudAvailable || !entry?.playerId) return;
+  if (!cloudAvailable || !auth.currentUser || !cachedIsAdmin || !entry?.playerId) return;
   try {
     await setDoc(
       doc(db, 'queue', entry.playerId),
@@ -730,7 +872,7 @@ export async function pushQueueEntry(entry: QueueEntry, sessionId?: string): Pro
 }
 
 export async function deleteQueueEntryCloud(playerId: string): Promise<void> {
-  if (!cloudAvailable || !playerId) return;
+  if (!cloudAvailable || !auth.currentUser || !cachedIsAdmin || !playerId) return;
   try {
     await deleteDoc(doc(db, 'queue', playerId));
   } catch (err) {
@@ -739,7 +881,7 @@ export async function deleteQueueEntryCloud(playerId: string): Promise<void> {
 }
 
 export async function clearQueueCloud(knownPlayerIds: string[] = []): Promise<void> {
-  if (!cloudAvailable) return;
+  if (!cloudAvailable || !auth.currentUser || !cachedIsAdmin) return;
   try {
     const idsToDelete = new Set<string>(knownPlayerIds.filter(Boolean));
     const snap = await getDocs(query(collection(db, 'queue'), limit(200)));
@@ -756,8 +898,55 @@ export async function clearQueueCloud(knownPlayerIds: string[] = []): Promise<vo
   }
 }
 
+export async function pushQueueRequest(req: QueueRequest): Promise<void> {
+  if (!cloudAvailable || !auth.currentUser || !req?.playerId) return;
+  try {
+    await setDoc(
+      doc(db, 'queueRequests', req.playerId),
+      stripUndefinedDeep({
+        playerId: req.playerId,
+        playerName: String(req.playerName || 'Tribute').slice(0, 120),
+        playerCategory: req.playerCategory,
+        playerDistrict: String(req.playerDistrict || 'District 1').slice(0, 40),
+        sessionId: String(req.sessionId).slice(0, 128),
+        requestedAt: Number(req.requestedAt) || Date.now(),
+        avatarUrl: sanitizeAvatarUrl(req.avatarUrl),
+      })
+    );
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `queueRequests/${req.playerId}`);
+  }
+}
+
+export async function deleteQueueRequestCloud(userId: string): Promise<void> {
+  if (!cloudAvailable || !auth.currentUser || !userId) return;
+  try {
+    await deleteDoc(doc(db, 'queueRequests', userId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `queueRequests/${userId}`);
+  }
+}
+
+export async function clearQueueRequestsCloud(knownIds: string[] = []): Promise<void> {
+  if (!cloudAvailable || !auth.currentUser || !cachedIsAdmin) return;
+  try {
+    const idsToDelete = new Set<string>(knownIds.filter(Boolean));
+    const snap = await getDocs(query(collection(db, 'queueRequests'), limit(200)));
+    snap.forEach((d) => idsToDelete.add(d.id));
+    if (idsToDelete.size === 0) return;
+
+    const batch = writeBatch(db);
+    idsToDelete.forEach((id) => {
+      batch.delete(doc(db, 'queueRequests', id));
+    });
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, 'queueRequests');
+  }
+}
+
 export async function pushCourt(court: Court): Promise<void> {
-  if (!cloudAvailable || !court?.id) return;
+  if (!cloudAvailable || !auth.currentUser || !cachedIsAdmin || !court?.id) return;
   try {
     await setDoc(doc(db, 'courts', String(court.id)), compactCourtForCloud(court));
   } catch (err) {
@@ -766,7 +955,7 @@ export async function pushCourt(court: Court): Promise<void> {
 }
 
 export async function pushAllCourts(courts: Court[]): Promise<void> {
-  if (!cloudAvailable) return;
+  if (!cloudAvailable || !auth.currentUser || !cachedIsAdmin) return;
   try {
     const batch = writeBatch(db);
     const keepIds = new Set<string>();
@@ -775,7 +964,6 @@ export async function pushAllCourts(courts: Court[]): Promise<void> {
       keepIds.add(id);
       batch.set(doc(db, 'courts', id), compactCourtForCloud(court));
     });
-    // Remove extra court docs if new session has fewer courts
     const snap = await getDocs(query(collection(db, 'courts'), limit(20)));
     snap.forEach((d) => {
       if (!keepIds.has(d.id)) {
@@ -789,7 +977,7 @@ export async function pushAllCourts(courts: Court[]): Promise<void> {
 }
 
 export async function pushPreReadyMatch(match: PreReadyMatch): Promise<void> {
-  if (!cloudAvailable || !match?.id) return;
+  if (!cloudAvailable || !auth.currentUser || !cachedIsAdmin || !match?.id) return;
   try {
     await setDoc(doc(db, 'preReadyMatches', match.id), compactPreReadySnapshot(match));
   } catch (err) {
@@ -798,7 +986,7 @@ export async function pushPreReadyMatch(match: PreReadyMatch): Promise<void> {
 }
 
 export async function deletePreReadyMatchCloud(matchId: string): Promise<void> {
-  if (!cloudAvailable || !matchId) return;
+  if (!cloudAvailable || !auth.currentUser || !cachedIsAdmin || !matchId) return;
   try {
     await deleteDoc(doc(db, 'preReadyMatches', matchId));
   } catch (err) {
@@ -807,7 +995,7 @@ export async function deletePreReadyMatchCloud(matchId: string): Promise<void> {
 }
 
 export async function clearPreReadyMatchesCloud(knownIds: string[] = []): Promise<void> {
-  if (!cloudAvailable) return;
+  if (!cloudAvailable || !auth.currentUser || !cachedIsAdmin) return;
   try {
     const idsToDelete = new Set<string>(knownIds.filter(Boolean));
     const snap = await getDocs(query(collection(db, 'preReadyMatches'), limit(100)));
@@ -825,10 +1013,32 @@ export async function clearPreReadyMatchesCloud(knownIds: string[] = []): Promis
 }
 
 export async function pushMatchHistory(match: CourtMatch): Promise<void> {
-  if (!cloudAvailable || !match?.id) return;
+  if (!cloudAvailable || !auth.currentUser || !cachedIsAdmin || !match?.id) return;
   try {
     await setDoc(doc(db, 'matchHistory', match.id), compactMatchSnapshot(match));
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `matchHistory/${match.id}`);
+  }
+}
+
+export async function pushSponsorGiftEntry(entry: SponsorGiftEntry): Promise<void> {
+  if (!cloudAvailable || !auth.currentUser || !entry?.id) return;
+  try {
+    await setDoc(
+      doc(db, 'sponsorGifts', entry.id),
+      stripUndefinedDeep({
+        id: entry.id,
+        matchId: entry.matchId,
+        sessionId: entry.sessionId,
+        month: entry.month,
+        giverId: entry.giverId,
+        recipientId: entry.recipientId,
+        technicalSkill: entry.technicalSkill,
+        characterTrait: entry.characterTrait || null,
+        createdAt: entry.createdAt || Date.now(),
+      })
+    );
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `sponsorGifts/${entry.id}`);
   }
 }

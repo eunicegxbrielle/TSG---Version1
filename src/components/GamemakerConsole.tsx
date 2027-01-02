@@ -22,13 +22,11 @@ import {
   ChevronDown,
   BellRing,
   Repeat,
-  KeyRound,
   Search,
-  Eye,
-  EyeOff,
-  RefreshCw,
   Globe,
   Lock,
+  UserCheck,
+  X,
 } from 'lucide-react';
 import {
   Court,
@@ -58,8 +56,10 @@ import {
   getCurrentPlayer,
   setSessionLifecycleStatus,
   setPlayerSessionAttendance,
-  getTributeCredentialInfoMap,
-  resetTributePasswordByGamemaker,
+  getQueueRequests,
+  approveQueueRequest,
+  approveAllQueueRequests,
+  dismissQueueRequest,
   deleteTributeAccountByGamemaker,
   buildSessionShareUrl,
 } from '../utils/storage';
@@ -138,21 +138,10 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
   const [attendanceSessionId, setAttendanceSessionId] = useState<string>(activeSession.id);
   const [showManualAttendance, setShowManualAttendance] = useState<boolean>(false);
 
-  // Registered Players & Password Reset state
+  // Registered Players & Queue Request Approval state
   const [playerSearch, setPlayerSearch] = useState<string>('');
   const [playerCategoryFilter, setPlayerCategoryFilter] = useState<string>('All');
-  const [resetTargetPlayer, setResetTargetPlayer] = useState<Player | null>(null);
-  const [resetUsernameInput, setResetUsernameInput] = useState<string>('');
-  const [resetNewPassword, setResetNewPassword] = useState<string>('');
-  const [resetConfirmPassword, setResetConfirmPassword] = useState<string>('');
-  const [showResetPassword, setShowResetPassword] = useState<boolean>(false);
-  const [resetError, setResetError] = useState<string | null>(null);
-  const [resetSuccessInfo, setResetSuccessInfo] = useState<{
-    playerName: string;
-    username: string;
-    tempPassword: string;
-  } | null>(null);
-  const [copiedTempPassword, setCopiedTempPassword] = useState<boolean>(false);
+  const [autoApproveRequests, setAutoApproveRequests] = useState<boolean>(false);
   const [deleteTargetPlayer, setDeleteTargetPlayer] = useState<Player | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [directoryMsg, setDirectoryMsg] = useState<{
@@ -172,7 +161,15 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
   }, [activeSession.id, activeSession.reapingStatus]);
 
   const preReadyMatches = getPreReadyMatches();
+  const queueRequests = getQueueRequests();
   const availableCourts = courts.filter((c) => c.status === 'available');
+
+  useEffect(() => {
+    if (autoApproveRequests && queueRequests.length > 0) {
+      approveAllQueueRequests();
+      onDataUpdated();
+    }
+  }, [autoApproveRequests, queueRequests.length]);
 
   const handleCopyLink = () => {
     const url = buildSessionShareUrl(activeSession);
@@ -368,8 +365,6 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
     .map((q) => allTributes.find((p) => p.id === q.playerId))
     .filter(Boolean) as Player[];
 
-  const credentialInfoMap = getTributeCredentialInfoMap();
-
   const filteredRegisteredPlayers = [...allTributes]
     .filter((player) => {
       if (playerCategoryFilter !== 'All' && player.category !== playerCategoryFilter) {
@@ -377,103 +372,28 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
       }
       const q = playerSearch.trim().toLowerCase();
       if (!q) return true;
-      const credUsername = credentialInfoMap[player.id]?.username || player.username || '';
+      const emailOrUser = player.email || player.username || '';
       return (
         player.name.toLowerCase().includes(q) ||
-        credUsername.toLowerCase().includes(q) ||
+        emailOrUser.toLowerCase().includes(q) ||
         player.category.toLowerCase().includes(q) ||
         (CATEGORY_TO_DISTRICT[player.category] || player.district).toLowerCase().includes(q)
       );
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 
-  const generateTempPassword = (): string => {
-    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
-    const bytes = new Uint8Array(8);
-    if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
-      window.crypto.getRandomValues(bytes);
-    } else {
-      for (let i = 0; i < bytes.length; i++) {
-        bytes[i] = Math.floor(Math.random() * 256);
-      }
-    }
-    return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+  const handleApproveRequest = (playerId: string) => {
+    approveQueueRequest(playerId);
+    onDataUpdated();
   };
 
-  const handleOpenResetModal = (player: Player) => {
-    const info = credentialInfoMap[player.id];
-    const suggestedUsername =
-      info?.username ||
-      player.username ||
-      player.name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
-    setResetTargetPlayer(player);
-    setResetUsernameInput(info?.username || player.username || suggestedUsername);
-    setResetNewPassword('');
-    setResetConfirmPassword('');
-    setShowResetPassword(false);
-    setResetError(null);
-    setResetSuccessInfo(null);
-    setCopiedTempPassword(false);
+  const handleApproveAllRequests = () => {
+    approveAllQueueRequests();
+    onDataUpdated();
   };
 
-  const handleCloseResetModal = () => {
-    setResetTargetPlayer(null);
-    setResetNewPassword('');
-    setResetConfirmPassword('');
-    setResetError(null);
-    setResetSuccessInfo(null);
-    setCopiedTempPassword(false);
-  };
-
-  const handleFillGeneratedPassword = () => {
-    const generated = generateTempPassword();
-    setResetNewPassword(generated);
-    setResetConfirmPassword(generated);
-    setShowResetPassword(true);
-    setResetError(null);
-  };
-
-  const handleCopyTempPassword = (passwordToCopy: string) => {
-    navigator.clipboard.writeText(passwordToCopy).then(() => {
-      setCopiedTempPassword(true);
-      setTimeout(() => setCopiedTempPassword(false), 2000);
-    });
-  };
-
-  const handleSubmitPasswordReset = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!resetTargetPlayer) return;
-
-    if (!resetNewPassword || resetNewPassword.length < 4) {
-      setResetError('New password must be at least 4 characters long.');
-      return;
-    }
-    if (resetNewPassword !== resetConfirmPassword) {
-      setResetError('Passwords do not match. Please re-enter carefully.');
-      return;
-    }
-
-    const res = resetTributePasswordByGamemaker({
-      playerId: resetTargetPlayer.id,
-      newPassword: resetNewPassword,
-      username: resetUsernameInput.trim() || undefined,
-    });
-
-    if (!res.success || !res.player) {
-      setResetError(res.error || 'Could not reset password.');
-      return;
-    }
-
-    setResetError(null);
-    setResetSuccessInfo({
-      playerName: res.player.name,
-      username: res.player.username || resetUsernameInput.trim(),
-      tempPassword: resetNewPassword,
-    });
-    setDirectoryMsg({
-      text: `Password updated for ${res.player.name} (@${res.player.username}).`,
-      type: 'success',
-    });
+  const handleDismissRequest = (playerId: string) => {
+    dismissQueueRequest(playerId);
     onDataUpdated();
   };
 
@@ -499,9 +419,6 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
       text: `Account deleted for ${res.deletedPlayer.name}.`,
       type: 'success',
     });
-    if (resetTargetPlayer?.id === deleteTargetPlayer.id) {
-      handleCloseResetModal();
-    }
     handleCloseDeleteModal();
     onDataUpdated();
   };
@@ -1443,6 +1360,97 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
         );
       })()}
 
+      {/* Pending Reaping Requests (Players request entry; Gamemaker approves into official queue) */}
+      <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#12141c] border border-stone-200 dark:border-amber-900/40 shadow-sm dark:shadow-xl space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <UserCheck className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+            <h3 className="font-cinzel text-base font-bold text-stone-900 dark:text-amber-100">
+              Pending Reaping Requests ({queueRequests.length})
+            </h3>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="min-h-[38px] px-3 py-1.5 rounded-xl bg-stone-50 dark:bg-[#151824] border border-stone-300 dark:border-neutral-700 inline-flex items-center gap-2 cursor-pointer text-xs font-mono text-stone-700 dark:text-neutral-300 select-none">
+              <input
+                type="checkbox"
+                checked={autoApproveRequests}
+                onChange={(e) => setAutoApproveRequests(e.target.checked)}
+                className="accent-amber-500 w-3.5 h-3.5"
+              />
+              Auto-Approve
+            </label>
+            {queueRequests.length > 0 && (
+              <button
+                type="button"
+                onClick={handleApproveAllRequests}
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-sans font-bold text-xs inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Check className="w-3.5 h-3.5" />
+                Approve All
+              </button>
+            )}
+          </div>
+        </div>
+
+        {queueRequests.length === 0 ? (
+          <p className="text-xs sm:text-sm text-stone-500 dark:text-neutral-400 py-2">
+            No pending requests right now. When players tap Enter the Reaping, they appear here for
+            approval into the official queue.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {queueRequests.map((req) => (
+              <div
+                key={req.playerId}
+                className="p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-300/70 dark:border-amber-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <TributeAvatar
+                    name={req.playerName}
+                    avatarUrl={resolvePlayerAvatar(
+                      req.playerId,
+                      req.playerName,
+                      allTributes,
+                      req.avatarUrl
+                    )}
+                    size="sm"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-stone-900 dark:text-neutral-100 truncate">
+                      {req.playerName}
+                    </div>
+                    <div className="text-xs text-stone-600 dark:text-neutral-400 font-mono truncate">
+                      {req.playerCategory} · {CATEGORY_TO_DISTRICT[req.playerCategory] || req.playerDistrict}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                  <button
+                    type="button"
+                    onClick={() => handleApproveRequest(req.playerId)}
+                    className="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-sans font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDismissRequest(req.playerId)}
+                    aria-label={`Dismiss request from ${req.playerName}`}
+                    className="min-h-[40px] px-3 py-2 rounded-xl bg-white dark:bg-[#161924] hover:bg-red-50 dark:hover:bg-red-950/35 border border-stone-300 dark:border-neutral-700 text-stone-600 dark:text-neutral-300 hover:text-red-700 dark:hover:text-red-300 text-xs font-mono inline-flex items-center justify-center gap-1 transition-colors"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    Dismiss
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Waiting Tributes Table */}
       <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#12141c] border border-stone-200 dark:border-amber-900/40 shadow-sm dark:shadow-xl space-y-4">
         <div className="flex items-center justify-between gap-2">
@@ -1797,13 +1805,13 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
       })()}
 
       {/* ============================================================ */}
-      {/* ALL REGISTERED PLAYERS & PASSWORD RESET DIRECTORY */}
+      {/* ALL REGISTERED PLAYERS DIRECTORY */}
       {/* ============================================================ */}
       <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#12141c] border border-stone-200 dark:border-amber-900/40 shadow-sm dark:shadow-xl space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-stone-200 dark:border-neutral-800 pb-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <KeyRound className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              <Shield className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
               <span className="text-xs font-mono uppercase tracking-widest text-amber-700 dark:text-amber-400 font-bold">
                 Capitol Account Directory
               </span>
@@ -1812,8 +1820,8 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
               All Registered Players ({allTributes.length})
             </h3>
             <p className="text-xs sm:text-sm text-stone-600 dark:text-neutral-400">
-              Always shows every user registered on the website regardless of session. Reset
-              forgotten passwords or delete accounts anytime.
+              Always shows every Google Sign-In account registered on the website regardless of
+              session. Delete accounts anytime.
             </p>
           </div>
 
@@ -1823,7 +1831,7 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
               type="text"
               value={playerSearch}
               onChange={(e) => setPlayerSearch(e.target.value)}
-              placeholder="Search name, @username, tier..."
+              placeholder="Search name, email, tier..."
               className="w-full min-h-[44px] pl-9 pr-3 py-2 bg-stone-50 dark:bg-[#151824] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
             />
           </div>
@@ -1889,9 +1897,7 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
         ) : (
           <div className="space-y-2.5">
             {filteredRegisteredPlayers.map((player) => {
-              const info = credentialInfoMap[player.id];
-              const hasPassword = Boolean(info?.hasPassword);
-              const displayUsername = info?.username || player.username;
+              const displayAccount = player.email || (player.username ? `@${player.username}` : 'Google account');
               const isPublic = player.isProfilePublic !== false;
 
               return (
@@ -1906,14 +1912,8 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
                         <span className="text-sm font-bold text-stone-900 dark:text-neutral-100 truncate">
                           {player.name}
                         </span>
-                        <span
-                          className={`px-1.5 py-0.5 rounded border text-[10px] font-mono font-semibold uppercase inline-flex items-center gap-1 ${
-                            hasPassword
-                              ? 'bg-emerald-100 dark:bg-emerald-500/15 border-emerald-300 dark:border-emerald-500/35 text-emerald-800 dark:text-emerald-300'
-                              : 'bg-amber-100 dark:bg-amber-500/15 border-amber-300 dark:border-amber-500/35 text-amber-800 dark:text-amber-300'
-                          }`}
-                        >
-                          {hasPassword ? 'Password Set' : 'No Login Set'}
+                        <span className="px-1.5 py-0.5 rounded border text-[10px] font-mono font-semibold uppercase inline-flex items-center gap-1 bg-emerald-100 dark:bg-emerald-500/15 border-emerald-300 dark:border-emerald-500/35 text-emerald-800 dark:text-emerald-300">
+                          Google Sign-In
                         </span>
                         <span className="px-1.5 py-0.5 rounded border border-stone-200 dark:border-neutral-700 bg-white dark:bg-[#151824] text-[10px] font-mono text-stone-600 dark:text-neutral-400 inline-flex items-center gap-1">
                           {isPublic ? (
@@ -1926,8 +1926,8 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
                       </div>
 
                       <div className="text-xs text-stone-600 dark:text-neutral-400 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <span className="font-mono text-amber-800 dark:text-amber-300 font-medium">
-                          {displayUsername ? `@${displayUsername}` : 'No username'}
+                        <span className="font-mono text-amber-800 dark:text-amber-300 font-medium break-all">
+                          {displayAccount}
                         </span>
                         <span>·</span>
                         <span>
@@ -1947,14 +1947,6 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
                   </div>
 
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 w-full sm:w-auto">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenResetModal(player)}
-                      className="flex-1 sm:flex-initial min-h-[42px] px-3.5 py-2 rounded-xl bg-white dark:bg-[#161924] hover:bg-amber-50 dark:hover:bg-amber-500/15 border border-stone-300 dark:border-amber-700/60 hover:border-amber-500 text-amber-800 dark:text-amber-300 text-xs font-mono font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
-                    >
-                      <KeyRound className="w-3.5 h-3.5" />
-                      {hasPassword ? 'Reset Password' : 'Set Password'}
-                    </button>
                     <button
                       type="button"
                       onClick={() => handleOpenDeleteModal(player)}
@@ -2171,192 +2163,7 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
           </div>
         </div>
       )}
-      {/* Reset Player Password Modal */}
-      {resetTargetPlayer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-stone-900/75 dark:bg-black/80 backdrop-blur-sm animate-in fade-in">
-          <div className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#12141d] border border-stone-200 dark:border-amber-800/80 rounded-2xl shadow-2xl p-4 sm:p-6 space-y-5">
-            <div className="flex items-center justify-between border-b border-stone-200 dark:border-amber-950/60 pb-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <TributeAvatar
-                  name={resetTargetPlayer.name}
-                  avatarUrl={resetTargetPlayer.avatarUrl}
-                  size="sm"
-                />
-                <div className="min-w-0">
-                  <span className="text-xs font-mono uppercase tracking-widest text-amber-700 dark:text-amber-400 font-bold block">
-                    Gamemaker Password Reset
-                  </span>
-                  <h3 className="font-cinzel text-base sm:text-lg font-bold text-stone-900 dark:text-amber-100 truncate">
-                    {resetTargetPlayer.name}
-                  </h3>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={handleCloseResetModal}
-                className="min-h-[40px] px-3 text-stone-500 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white text-xs sm:text-sm font-mono shrink-0"
-              >
-                Close
-              </button>
-            </div>
 
-            {resetSuccessInfo ? (
-              <div className="space-y-4">
-                <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-400 dark:border-emerald-700/60 space-y-2">
-                  <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-semibold text-sm">
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    Password Reset Complete
-                  </div>
-                  <p className="text-xs sm:text-sm text-stone-700 dark:text-neutral-300">
-                    Share these updated login details with{' '}
-                    <strong>{resetSuccessInfo.playerName}</strong>. For security, this password is
-                    only shown once until you close this window.
-                  </p>
-                  <div className="p-3 rounded-lg bg-white dark:bg-[#0e1017] border border-emerald-200 dark:border-neutral-800 font-mono text-xs sm:text-sm space-y-1">
-                    <div>
-                      <span className="text-stone-500 dark:text-neutral-400">Username: </span>
-                      <strong className="text-stone-900 dark:text-amber-200">
-                        {resetSuccessInfo.username}
-                      </strong>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <span className="text-stone-500 dark:text-neutral-400">New Password: </span>
-                        <strong className="text-stone-900 dark:text-amber-200">
-                          {resetSuccessInfo.tempPassword}
-                        </strong>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleCopyTempPassword(resetSuccessInfo.tempPassword)}
-                        className="px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-neutral-800 hover:bg-stone-200 dark:hover:bg-neutral-700 text-xs inline-flex items-center gap-1 shrink-0"
-                      >
-                        {copiedTempPassword ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                        ) : (
-                          <Copy className="w-3.5 h-3.5" />
-                        )}
-                        {copiedTempPassword ? 'Copied' : 'Copy'}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleCloseResetModal}
-                  className="w-full min-h-[44px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-sans font-bold text-sm uppercase tracking-wide shadow-md transition-all"
-                >
-                  Done
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmitPasswordReset} className="space-y-4">
-                {resetError && (
-                  <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-300 dark:border-red-800/80 text-xs sm:text-sm text-red-700 dark:text-red-200 flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0" />
-                    <span>{resetError}</span>
-                  </div>
-                )}
-
-                <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-stone-600 dark:text-neutral-400 mb-1.5">
-                    Tribute Username
-                  </label>
-                  <input
-                    type="text"
-                    value={resetUsernameInput}
-                    onChange={(e) => setResetUsernameInput(e.target.value)}
-                    placeholder="e.g. katniss"
-                    disabled={Boolean(credentialInfoMap[resetTargetPlayer.id]?.hasPassword)}
-                    className={`w-full min-h-[44px] px-3.5 py-2 bg-stone-50 dark:bg-[#0e1017] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 font-mono focus:outline-none focus:border-amber-500 ${
-                      credentialInfoMap[resetTargetPlayer.id]?.hasPassword
-                        ? 'opacity-75 cursor-not-allowed'
-                        : ''
-                    }`}
-                    required
-                  />
-                  <p className="text-[11px] text-stone-500 dark:text-neutral-500 mt-1">
-                    {credentialInfoMap[resetTargetPlayer.id]?.hasPassword
-                      ? 'Player will sign in with this username and the new password.'
-                      : 'Assign a username (min. 3 characters, no spaces) so this player can sign in.'}
-                  </p>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <label className="text-xs font-mono uppercase tracking-wider text-stone-600 dark:text-neutral-400">
-                      New Password
-                    </label>
-                    <button
-                      type="button"
-                      onClick={handleFillGeneratedPassword}
-                      className="text-xs font-mono text-amber-700 dark:text-amber-400 hover:underline inline-flex items-center gap-1"
-                    >
-                      <RefreshCw className="w-3 h-3" />
-                      Generate Temp
-                    </button>
-                  </div>
-                  <div className="relative">
-                    <input
-                      type={showResetPassword ? 'text' : 'password'}
-                      value={resetNewPassword}
-                      onChange={(e) => setResetNewPassword(e.target.value)}
-                      placeholder="Enter new password (min. 4 chars)"
-                      className="w-full min-h-[44px] pl-3.5 pr-11 py-2 bg-stone-50 dark:bg-[#0e1017] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 focus:outline-none focus:border-amber-500"
-                      required
-                      minLength={4}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowResetPassword((v) => !v)}
-                      aria-label={showResetPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-stone-500 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-white"
-                    >
-                      {showResetPassword ? (
-                        <EyeOff className="w-4 h-4" />
-                      ) : (
-                        <Eye className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-stone-600 dark:text-neutral-400 mb-1.5">
-                    Confirm New Password
-                  </label>
-                  <input
-                    type={showResetPassword ? 'text' : 'password'}
-                    value={resetConfirmPassword}
-                    onChange={(e) => setResetConfirmPassword(e.target.value)}
-                    placeholder="Re-enter new password"
-                    className="w-full min-h-[44px] px-3.5 py-2 bg-stone-50 dark:bg-[#0e1017] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 focus:outline-none focus:border-amber-500"
-                    required
-                    minLength={4}
-                  />
-                </div>
-
-                <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5 pt-3 border-t border-stone-200 dark:border-neutral-800">
-                  <button
-                    type="button"
-                    onClick={handleCloseResetModal}
-                    className="min-h-[44px] px-4 py-2 rounded-xl bg-stone-100 dark:bg-neutral-800 hover:bg-stone-200 dark:hover:bg-neutral-700 text-stone-700 dark:text-neutral-300 text-sm sm:text-xs font-mono transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="min-h-[44px] w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-sans font-bold text-sm sm:text-xs uppercase tracking-wide shadow-lg transition-all active:scale-95"
-                  >
-                    Save New Password
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Delete Account Confirmation Modal */}
       {deleteTargetPlayer && (
@@ -2400,17 +2207,12 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
                 <strong className="text-stone-900 dark:text-white">
                   {deleteTargetPlayer.name}
                 </strong>
-                {((credentialInfoMap[deleteTargetPlayer.id]?.username ||
-                  deleteTargetPlayer.username) && (
+                {(deleteTargetPlayer.email || deleteTargetPlayer.username) && (
                   <span className="font-mono text-amber-800 dark:text-amber-300">
                     {' '}
-                    (@
-                    {credentialInfoMap[deleteTargetPlayer.id]?.username ||
-                      deleteTargetPlayer.username}
-                    )
+                    ({deleteTargetPlayer.email || `@${deleteTargetPlayer.username}`})
                   </span>
-                )) ||
-                  ''}
+                )}
                 ?
               </p>
               <div className="p-3 rounded-xl bg-stone-50 dark:bg-[#0e1017] border border-stone-200 dark:border-neutral-800 text-xs text-stone-600 dark:text-neutral-400 space-y-1">
@@ -2424,7 +2226,7 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
                 </div>
               </div>
               <p className="text-xs text-red-700 dark:text-red-300">
-                This will remove their account, login credentials, queue spot, pre-ready matches,
+                This will remove their account, profile, queue spot, pre-ready matches,
                 and session attendance records. This action cannot be undone.
               </p>
               {getCurrentPlayer()?.id === deleteTargetPlayer.id && (

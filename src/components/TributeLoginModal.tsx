@@ -1,27 +1,15 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import {
   X,
-  Check,
-  Upload,
   LogOut,
-  ArrowRight,
-  Eye,
-  EyeOff,
   AlertCircle,
   User as UserIcon,
+  Loader2,
 } from 'lucide-react';
-import {
-  CATEGORY_TO_DISTRICT,
-  Player,
-  SKILL_CATEGORIES,
-  SkillCategory,
-} from '../types';
-import {
-  registerTributeAccount,
-  signInTributeAccount,
-} from '../utils/storage';
+import { CATEGORY_TO_DISTRICT, Player } from '../types';
+import { createGoogleTributeProfile, getTributes } from '../utils/storage';
+import { signInWithGoogle } from '../utils/cloudSync';
 import { TributeAvatar } from './TributeAvatar';
-import { PRESET_AVATARS, resizeImageFileToDataUrl } from '../utils/avatars';
 
 interface TributeLoginModalProps {
   isOpen: boolean;
@@ -32,6 +20,27 @@ interface TributeLoginModalProps {
   onSignOut?: () => void;
 }
 
+const GoogleGlyph: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+  <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fill="#4285F4"
+      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+    />
+  </svg>
+);
+
 export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
   isOpen,
   onClose,
@@ -40,84 +49,49 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
   onViewProfile,
   onSignOut,
 }) => {
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
-
-  // Sign In state
-  const [signInUsername, setSignInUsername] = useState('');
-  const [signInPassword, setSignInPassword] = useState('');
-  const [showSignInPassword, setShowSignInPassword] = useState(false);
-
-  // Sign Up state
-  const [name, setName] = useState('');
-  const [username, setUsername] = useState('');
-  const [category, setCategory] = useState<SkillCategory>('Intermediate');
-  const [bio, setBio] = useState('');
-  const [password, setPassword] = useState('');
-  const [showSignUpPassword, setShowSignUpPassword] = useState(false);
-  const [avatarUrl, setAvatarUrl] = useState<string>('');
-
+  const [signingIn, setSigningIn] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen) return null;
 
-  const resetForms = () => {
-    setSignInUsername('');
-    setSignInPassword('');
-    setName('');
-    setUsername('');
-    setBio('');
-    setPassword('');
-    setAvatarUrl('');
+  const handleGoogleSignIn = async () => {
     setFormError(null);
-  };
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    setSigningIn(true);
     try {
-      const dataUrl = await resizeImageFileToDataUrl(file, 256);
-      setAvatarUrl(dataUrl);
-      setFormError(null);
-    } catch {
-      setFormError('Could not load that image. Try a JPG or PNG file.');
-    }
-  };
+      const res = await signInWithGoogle();
+      if (!res.success || !res.user) {
+        setFormError(res.error || 'Could not sign in with Google.');
+        return;
+      }
 
-  const handleSignInSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = signInTributeAccount(signInUsername, signInPassword);
-    if (!res.success || !res.player) {
-      setFormError(res.error || 'Invalid Tribute Username or Password.');
-      return;
-    }
-    onSelectPlayer(res.player);
-    resetForms();
-    onClose();
-  };
+      const existing = getTributes().find((p) => p.id === res.user!.uid);
+      if (existing) {
+        onSelectPlayer(existing);
+        onClose();
+        return;
+      }
 
-  const handleSignUpSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = registerTributeAccount({
-      name,
-      username,
-      category,
-      bio: bio.trim() || undefined,
-      avatarUrl: avatarUrl || undefined,
-      password,
-    });
-    if (!res.success || !res.player) {
-      setFormError(res.error || 'Unable to complete sign up. Please check your details.');
-      return;
+      const created = createGoogleTributeProfile({
+        uid: res.user.uid,
+        email: res.user.email || undefined,
+        name: res.user.displayName || res.user.email?.split('@')[0] || 'Tribute',
+        category: 'Intermediate',
+        avatarUrl: res.user.photoURL || undefined,
+      });
+      if (!created.success || !created.player) {
+        setFormError(created.error || 'Unable to create Tribute profile.');
+        return;
+      }
+      onSelectPlayer(created.player);
+      onClose();
+    } finally {
+      setSigningIn(false);
     }
-    onSelectPlayer(res.player);
-    resetForms();
-    onClose();
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-stone-900/75 dark:bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg max-h-[92dvh] flex flex-col bg-white dark:bg-[#111319] border border-stone-200 dark:border-amber-900/60 rounded-2xl shadow-2xl overflow-hidden">
+      <div className="relative w-full max-w-md max-h-[92dvh] flex flex-col bg-white dark:bg-[#111319] border border-stone-200 dark:border-amber-900/60 rounded-2xl shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-stone-200 dark:border-amber-950/60 flex items-center justify-between bg-gradient-to-r from-stone-50 via-white to-stone-50 dark:from-neutral-900 dark:via-[#151821] dark:to-neutral-900 shrink-0">
           <div>
@@ -125,7 +99,7 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
               Tribute Account
             </span>
             <span className="text-xs text-stone-500 dark:text-neutral-400">
-              {currentPlayer ? 'Signed In Tribute Profile' : 'The Shuttle Games · Sign In or Sign Up'}
+              {currentPlayer ? 'Signed In with Google' : 'The Shuttle Games · Google Sign-In'}
             </span>
           </div>
           <button
@@ -150,13 +124,14 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
                 <div className="text-lg font-bold font-cinzel text-stone-900 dark:text-amber-100 truncate">
                   {currentPlayer.name}
                 </div>
-                {currentPlayer.username && (
-                  <div className="text-xs sm:text-sm font-mono text-amber-700 dark:text-amber-400 truncate">
-                    @{currentPlayer.username}
+                {currentPlayer.email && (
+                  <div className="text-xs font-mono text-amber-700 dark:text-amber-400 truncate">
+                    {currentPlayer.email}
                   </div>
                 )}
                 <div className="text-xs sm:text-sm text-stone-500 dark:text-neutral-400 mt-1">
-                  {currentPlayer.category} · {CATEGORY_TO_DISTRICT[currentPlayer.category] || currentPlayer.district}
+                  {currentPlayer.category} ·{' '}
+                  {CATEGORY_TO_DISTRICT[currentPlayer.category] || currentPlayer.district}
                 </div>
               </div>
             </div>
@@ -197,328 +172,33 @@ export const TributeLoginModal: React.FC<TributeLoginModalProps> = ({
             </div>
           </div>
         ) : (
-          <>
-            {/* Segmented Tabs: Sign In | Sign Up */}
-            <div className="flex border-b border-stone-200 dark:border-neutral-800 bg-stone-50 dark:bg-[#0e1015] shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('signin');
-                  setFormError(null);
-                }}
-                className={`flex-1 min-h-[46px] py-3 px-2 text-sm font-semibold tracking-wide transition-colors border-b-2 ${
-                  mode === 'signin'
-                    ? 'border-amber-500 text-amber-800 dark:text-amber-300 bg-amber-500/10 dark:bg-amber-500/5'
-                    : 'border-transparent text-stone-500 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200'
-                }`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('signup');
-                  setFormError(null);
-                }}
-                className={`flex-1 min-h-[46px] py-3 px-2 text-sm font-semibold tracking-wide transition-colors border-b-2 ${
-                  mode === 'signup'
-                    ? 'border-amber-500 text-amber-800 dark:text-amber-300 bg-amber-500/10 dark:bg-amber-500/5'
-                    : 'border-transparent text-stone-500 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200'
-                }`}
-              >
-                Sign Up
-              </button>
-            </div>
+          <div className="p-5 sm:p-6 space-y-4">
+            <p className="text-sm text-stone-600 dark:text-neutral-400 leading-relaxed">
+              Sign in with your Google account to enter sessions, view your stats, and edit your own
+              Tribute profile.
+            </p>
 
-            <div className="p-4 sm:p-6 flex-1 overflow-y-auto">
-          {mode === 'signin' ? (
-            <form onSubmit={handleSignInSubmit} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="modal-signin-username"
-                  className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1.5"
-                >
-                  Tribute Username
-                </label>
-                <input
-                  id="modal-signin-username"
-                  type="text"
-                  required
-                  autoComplete="username"
-                  value={signInUsername}
-                  onChange={(e) => {
-                    setSignInUsername(e.target.value);
-                    setFormError(null);
-                  }}
-                  placeholder="Enter your tribute username"
-                  className="w-full min-h-[46px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors"
-                />
+            {formError && (
+              <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/60 text-sm text-red-700 dark:text-red-200 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
+                <span>{formError}</span>
               </div>
+            )}
 
-              <div>
-                <label
-                  htmlFor="modal-signin-password"
-                  className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1.5"
-                >
-                  Password
-                </label>
-                <div className="relative">
-                  <input
-                    id="modal-signin-password"
-                    type={showSignInPassword ? 'text' : 'password'}
-                    required
-                    autoComplete="current-password"
-                    value={signInPassword}
-                    onChange={(e) => {
-                      setSignInPassword(e.target.value);
-                      setFormError(null);
-                    }}
-                    placeholder="Enter your password"
-                    className="w-full min-h-[46px] pl-3.5 pr-11 py-2.5 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowSignInPassword((v) => !v)}
-                    aria-label={showSignInPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center text-stone-500 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200 rounded-lg"
-                  >
-                    {showSignInPassword ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {formError && (
-                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/60 text-sm text-red-700 dark:text-red-200 flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
-                  <span>{formError}</span>
-                </div>
+            <button
+              type="button"
+              disabled={signingIn}
+              onClick={handleGoogleSignIn}
+              className="w-full min-h-[50px] px-5 py-3 rounded-xl bg-white dark:bg-[#171a24] hover:bg-stone-50 dark:hover:bg-[#1f2433] border border-stone-300 dark:border-neutral-700 text-stone-900 dark:text-neutral-100 font-semibold text-sm tracking-wide shadow-sm inline-flex items-center justify-center gap-3 transition-all active:scale-[0.99] disabled:opacity-60"
+            >
+              {signingIn ? (
+                <Loader2 className="w-5 h-5 animate-spin text-amber-600 dark:text-amber-400" />
+              ) : (
+                <GoogleGlyph className="w-5 h-5 shrink-0" />
               )}
-
-              <button
-                type="submit"
-                className="w-full min-h-[48px] px-5 py-3 text-sm font-bold tracking-wide text-black bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 rounded-xl shadow-md inline-flex items-center justify-center gap-2 transition-all active:scale-95"
-              >
-                <span>Sign In</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-
-              {onSignOut && currentPlayer && (
-                <div className="pt-2 text-center">
-                  <button
-                    type="button"
-                    onClick={onSignOut}
-                    className="inline-flex items-center gap-1.5 text-sm text-red-700 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 font-medium"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                    Sign Out to Landing Page
-                  </button>
-                </div>
-              )}
-            </form>
-          ) : (
-            <form onSubmit={handleSignUpSubmit} className="space-y-4">
-              {/* Optional Profile Picture */}
-              <div className="flex items-center gap-4 p-3 rounded-xl bg-stone-50 dark:bg-[#161922] border border-stone-200 dark:border-neutral-800">
-                <TributeAvatar
-                  name={name || 'New Tribute'}
-                  avatarUrl={avatarUrl || undefined}
-                  size="lg"
-                />
-                <div className="flex-1 space-y-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={handleFileUpload}
-                      className="hidden"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="min-h-[40px] px-3 py-1.5 rounded-lg bg-amber-100 dark:bg-amber-500/20 hover:bg-amber-200 dark:hover:bg-amber-500/30 border border-amber-300 dark:border-amber-500/40 text-amber-900 dark:text-amber-200 text-xs font-medium inline-flex items-center gap-1.5"
-                    >
-                      <Upload className="w-3.5 h-3.5" />
-                      Upload Photo
-                    </button>
-                    <span className="text-[10px] font-mono text-stone-500 dark:text-neutral-400">
-                      or pick crest:
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {PRESET_AVATARS.map((preset) => (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => setAvatarUrl(preset.url)}
-                        title={preset.label}
-                        className={`rounded-full p-1 border transition-all ${
-                          avatarUrl === preset.url
-                            ? 'border-amber-500 dark:border-amber-400 scale-110'
-                            : 'border-stone-300 dark:border-neutral-700 hover:border-amber-500/50'
-                        }`}
-                      >
-                        <img
-                          src={preset.url}
-                          alt={preset.label}
-                          className="w-7 h-7 rounded-full object-cover"
-                        />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="modal-signup-name"
-                  className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1"
-                >
-                  Tribute Name
-                </label>
-                <input
-                  id="modal-signup-name"
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    setFormError(null);
-                  }}
-                  placeholder="Enter your full name"
-                  className="w-full min-h-[46px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="modal-signup-username"
-                  className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1"
-                >
-                  Tribute Username
-                </label>
-                <input
-                  id="modal-signup-username"
-                  type="text"
-                  required
-                  autoComplete="username"
-                  value={username}
-                  onChange={(e) => {
-                    setUsername(e.target.value.replace(/\s+/g, ''));
-                    setFormError(null);
-                  }}
-                  placeholder="e.g., katniss12"
-                  className="w-full min-h-[46px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="modal-signup-category"
-                  className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1"
-                >
-                  Skill Category &amp; District
-                </label>
-                <select
-                  id="modal-signup-category"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value as SkillCategory)}
-                  className="w-full min-h-[46px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 focus:outline-none focus:border-amber-500 transition-colors"
-                >
-                  {SKILL_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat} — {CATEGORY_TO_DISTRICT[cat]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="modal-signup-bio"
-                  className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1"
-                >
-                  Short Bio (Optional)
-                </label>
-                <textarea
-                  id="modal-signup-bio"
-                  rows={2}
-                  maxLength={180}
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  placeholder="Share your favorite shot, doubles style, or arena motto..."
-                  className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors resize-none"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="modal-signup-password"
-                  className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1"
-                >
-                  Password
-                </label>
-                <div className="relative">
-                  <input
-                    id="modal-signup-password"
-                    type={showSignUpPassword ? 'text' : 'password'}
-                    required
-                    autoComplete="new-password"
-                    minLength={4}
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      setFormError(null);
-                    }}
-                    placeholder="Create a password (min. 4 characters)"
-                    className="w-full min-h-[46px] pl-3.5 pr-11 py-2.5 bg-stone-50 dark:bg-[#161922] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowSignUpPassword((v) => !v)}
-                    aria-label={showSignUpPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center text-stone-500 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200 rounded-lg"
-                  >
-                    {showSignUpPassword ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {formError && (
-                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/60 text-sm text-red-700 dark:text-red-200 flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
-                  <span>{formError}</span>
-                </div>
-              )}
-
-              <div className="pt-1 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="min-h-[44px] px-4 py-2 text-sm font-medium text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200 rounded-xl border border-stone-200 dark:border-neutral-800 sm:border-transparent"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="min-h-[46px] px-5 py-2.5 text-sm font-bold tracking-wide text-black bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 rounded-xl shadow-md inline-flex items-center justify-center gap-2 transition-all active:scale-95"
-                >
-                  <Check className="w-4 h-4" />
-                  Sign Up &amp; Enter
-                </button>
-              </div>
-            </form>
-          )}
-            </div>
-          </>
+              <span>{signingIn ? 'Connecting to Google...' : 'Continue with Google'}</span>
+            </button>
+          </div>
         )}
       </div>
     </div>

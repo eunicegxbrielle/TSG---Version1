@@ -1,11 +1,12 @@
-import React, { useState, useRef } from 'react';
-import { Shield, Lock, CheckCircle, AlertCircle, X, LogOut, UserCheck } from 'lucide-react';
+import React, { useState } from 'react';
+import { Shield, CheckCircle, AlertCircle, X, LogOut, Loader2 } from 'lucide-react';
 import { GamemakerAuth } from '../types';
 import {
-  GAMEMAKER_ORGANIZERS,
-  GamemakerOrganizer,
-  verifyGamemakerPasscode,
-} from '../utils/storage';
+  checkIsGamemakerAdmin,
+  getCachedAuthUser,
+  signInWithGoogle,
+} from '../utils/cloudSync';
+import { signOutAllAuth } from '../utils/storage';
 
 interface GamemakerAuthModalProps {
   isOpen: boolean;
@@ -15,6 +16,27 @@ interface GamemakerAuthModalProps {
   onLogout: () => void;
 }
 
+const GoogleGlyph: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+  <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fill="#4285F4"
+      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+    />
+  </svg>
+);
+
 export const GamemakerAuthModal: React.FC<GamemakerAuthModalProps> = ({
   isOpen,
   onClose,
@@ -22,50 +44,45 @@ export const GamemakerAuthModal: React.FC<GamemakerAuthModalProps> = ({
   onLogin,
   onLogout,
 }) => {
-  const [selectedOrganizer, setSelectedOrganizer] = useState<GamemakerOrganizer | null>(null);
-  const [passcode, setPasscode] = useState('');
+  const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const passcodeInputRef = useRef<HTMLInputElement | null>(null);
 
   if (!isOpen) return null;
 
-  const resetForm = () => {
-    setSelectedOrganizer(null);
-    setPasscode('');
-    setError(null);
-  };
+  const currentUser = getCachedAuthUser();
 
   const handleClose = () => {
-    resetForm();
+    setError(null);
     onClose();
   };
 
-  const handleSelectOrganizer = (organizer: GamemakerOrganizer) => {
-    setSelectedOrganizer(organizer);
-    setPasscode('');
+  const handleGoogleAdminSignIn = async () => {
     setError(null);
-    setTimeout(() => {
-      passcodeInputRef.current?.focus();
-    }, 30);
+    setChecking(true);
+    try {
+      const res = await signInWithGoogle();
+      if (!res.success || !res.user) {
+        setError(res.error || 'Could not sign in with Google.');
+        return;
+      }
+      const isAdmin = await checkIsGamemakerAdmin(res.user);
+      if (!isAdmin) {
+        setError(
+          `The account ${res.user.email || ''} does not have Gamemaker admin access. Please sign in with the authorized Gamemaker Google account.`
+        );
+        return;
+      }
+      onLogin(res.user.displayName || res.user.email || 'Gamemaker');
+      handleClose();
+    } finally {
+      setChecking(false);
+    }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedOrganizer) {
-      setError('Please select an organizer preset first.');
-      return;
-    }
-    if (!passcode.trim()) {
-      setError(`Please enter the passcode for ${selectedOrganizer}.`);
-      return;
-    }
-    if (verifyGamemakerPasscode(selectedOrganizer, passcode)) {
-      onLogin(selectedOrganizer);
-      resetForm();
-      onClose();
-    } else {
-      setError(`Incorrect passcode for ${selectedOrganizer}. Access denied.`);
-    }
+  const handleSignOutAll = async () => {
+    await signOutAllAuth();
+    onLogout();
+    handleClose();
   };
 
   return (
@@ -78,10 +95,10 @@ export const GamemakerAuthModal: React.FC<GamemakerAuthModalProps> = ({
             </div>
             <div className="min-w-0">
               <span className="font-cinzel text-sm sm:text-base font-bold text-stone-900 dark:text-amber-200 block truncate">
-                Gamemaker Authorization
+                Gamemaker Admin Access
               </span>
               <span className="text-[11px] font-mono text-stone-500 dark:text-neutral-400 block truncate">
-                Restricted Organizer Console Access
+                Verified Google Sign-In Required
               </span>
             </div>
           </div>
@@ -104,9 +121,14 @@ export const GamemakerAuthModal: React.FC<GamemakerAuthModalProps> = ({
               <h4 className="font-cinzel text-lg font-bold text-stone-900 dark:text-white">
                 Authorized as {gamemakerAuth.gamemakerName}
               </h4>
-              <p className="text-sm text-stone-600 dark:text-neutral-400 mt-1">
-                You have active organizer privileges to oversee Arena matchmaking, enter scores, and
-                open/close The Reaping.
+              {currentUser?.email && (
+                <p className="text-xs font-mono text-amber-700 dark:text-amber-400 mt-0.5">
+                  {currentUser.email}
+                </p>
+              )}
+              <p className="text-sm text-stone-600 dark:text-neutral-400 mt-2">
+                Your Google account has verified Gamemaker privileges to manage scores, arenas,
+                sessions, and the global queue.
               </p>
             </div>
 
@@ -120,95 +142,50 @@ export const GamemakerAuthModal: React.FC<GamemakerAuthModalProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  onLogout();
-                  handleClose();
-                }}
+                onClick={handleSignOutAll}
                 className="min-h-[44px] px-4 py-2 text-sm font-semibold bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-800/60 hover:bg-red-100 dark:hover:bg-red-900/60 rounded-lg transition-colors flex items-center justify-center gap-1.5"
               >
                 <LogOut className="w-4 h-4" />
-                Exit Gamemaker Mode
+                Sign Out
               </button>
             </div>
           </div>
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-4">
             <p className="text-sm text-stone-600 dark:text-neutral-300 leading-relaxed">
-              The Gamemakers Console is restricted to authorized organizers. Select your organizer
-              profile and enter your passcode to continue.
+              Only the authorized Gamemaker Google account can modify match scores, Arena
+              assignments, and the global Reaping queue.
             </p>
 
-            {/* Quick Organizer Presets */}
-            <div className="space-y-2.5">
-              <span className="text-xs font-mono uppercase tracking-wider text-stone-600 dark:text-neutral-400 block">
-                Quick Organizer Presets:
-              </span>
-              <div className="grid grid-cols-3 gap-2">
-                {GAMEMAKER_ORGANIZERS.map((organizer) => {
-                  const isSelected = selectedOrganizer === organizer;
-                  return (
-                    <button
-                      key={organizer}
-                      type="button"
-                      onClick={() => handleSelectOrganizer(organizer)}
-                      className={`min-h-[46px] px-3 py-2 text-sm font-semibold rounded-xl border transition-all flex items-center justify-center gap-1.5 ${
-                        isSelected
-                          ? 'bg-amber-400 text-black border-amber-500 shadow-md font-bold'
-                          : 'bg-stone-100 dark:bg-neutral-800 hover:bg-stone-200 dark:hover:bg-neutral-700 text-amber-800 dark:text-amber-300 border-stone-300 dark:border-amber-900/50'
-                      }`}
-                    >
-                      {isSelected && <UserCheck className="w-4 h-4 shrink-0" />}
-                      <span>{organizer}</span>
-                    </button>
-                  );
-                })}
+            {currentUser?.email && !error && (
+              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/25 border border-amber-300 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200">
+                Currently signed in as <strong className="font-mono">{currentUser.email}</strong>{' '}
+                (player access). Click below to switch to your Gamemaker Google account.
               </div>
-            </div>
-
-            {/* Passcode Entry Form once an organizer name is chosen */}
-            {selectedOrganizer && (
-              <form onSubmit={handleSubmit} className="space-y-3.5 pt-2 border-t border-stone-200 dark:border-neutral-800">
-                <div>
-                  <label
-                    htmlFor="gamemaker-passcode-input"
-                    className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1.5"
-                  >
-                    Passcode for {selectedOrganizer}
-                  </label>
-                  <div className="relative">
-                    <Lock className="w-4 h-4 text-stone-400 dark:text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      ref={passcodeInputRef}
-                      id="gamemaker-passcode-input"
-                      type="password"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      value={passcode}
-                      onChange={(e) => {
-                        setPasscode(e.target.value);
-                        setError(null);
-                      }}
-                      placeholder="Enter passcode"
-                      className="w-full min-h-[46px] pl-10 pr-3.5 py-2.5 bg-stone-50 dark:bg-[#171a25] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm tracking-widest text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
-                    />
-                  </div>
-                </div>
-
-                {error && (
-                  <div className="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/60 text-sm text-red-700 dark:text-red-200 flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
-                    <span>{error}</span>
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  className="w-full min-h-[46px] py-2.5 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-bold text-sm tracking-wide rounded-xl shadow-md transition-all active:scale-95"
-                >
-                  Verify Passcode & Enter Console
-                </button>
-              </form>
             )}
+
+            {error && (
+              <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800/60 text-sm text-red-700 dark:text-red-200 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400 mt-0.5" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={checking}
+              onClick={handleGoogleAdminSignIn}
+              className="w-full min-h-[50px] px-5 py-3 rounded-xl bg-white dark:bg-[#171a24] hover:bg-stone-50 dark:hover:bg-[#1f2433] border border-stone-300 dark:border-neutral-700 text-stone-900 dark:text-neutral-100 font-semibold text-sm tracking-wide shadow-sm inline-flex items-center justify-center gap-3 transition-all active:scale-[0.99] disabled:opacity-60"
+            >
+              {checking ? (
+                <Loader2 className="w-5 h-5 animate-spin text-amber-600 dark:text-amber-400" />
+              ) : (
+                <GoogleGlyph className="w-5 h-5 shrink-0" />
+              )}
+              <span>
+                {checking ? 'Verifying Admin Account...' : 'Sign In with Gamemaker Google Account'}
+              </span>
+            </button>
           </div>
         )}
       </div>

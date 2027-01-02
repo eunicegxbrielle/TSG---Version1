@@ -69,6 +69,7 @@ export interface Player {
   id: string;
   name: string;
   username?: string;
+  email?: string;
   district: string;
   category: SkillCategory;
   avatarUrl?: string;
@@ -164,6 +165,28 @@ export interface QueueSession {
   totalMatchesPlayed: number;
   tributesPresent: string[]; // registered/checked-in player IDs
   attendedPlayerIds?: string[]; // verified attendance player IDs (separate from registrations & match count)
+}
+
+export interface QueueRequest {
+  playerId: string;
+  playerName: string;
+  playerCategory: SkillCategory;
+  playerDistrict: string;
+  avatarUrl?: string;
+  sessionId: string;
+  requestedAt: number;
+}
+
+export interface SponsorGiftEntry {
+  id: string;
+  matchId: string;
+  sessionId: string;
+  month: string;
+  giverId: string;
+  recipientId: string;
+  technicalSkill: string;
+  characterTrait?: string | null;
+  createdAt: number;
 }
 
 export interface SponsorGiftPayload {

@@ -1,15 +1,14 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Shield,
   Sun,
   Moon,
   Upload,
   Check,
-  ArrowRight,
   QrCode,
-  Eye,
-  EyeOff,
   AlertCircle,
+  Loader2,
+  LogOut,
 } from 'lucide-react';
 import {
   CATEGORY_TO_DISTRICT,
@@ -18,57 +17,124 @@ import {
   SkillCategory,
 } from '../types';
 import {
-  registerTributeAccount,
-  signInTributeAccount,
+  createGoogleTributeProfile,
+  getTributes,
+  signOutAllAuth,
 } from '../utils/storage';
+import { signInWithGoogle } from '../utils/cloudSync';
 import { TributeAvatar } from './TributeAvatar';
 import { PRESET_AVATARS, resizeImageFileToDataUrl } from '../utils/avatars';
 
 interface LandingGateProps {
   tributes: Player[];
   pendingQrSessionId?: string | null;
+  pendingGoogleUser?: {
+    uid: string;
+    email?: string | null;
+    displayName?: string | null;
+    photoURL?: string | null;
+  } | null;
   onAuthenticated: (player: Player) => void;
   onOpenGamemakerAuthModal: () => void;
   theme?: 'dark' | 'light';
   onToggleTheme?: () => void;
 }
 
+const GoogleGlyph: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+  <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fill="#4285F4"
+      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+    />
+  </svg>
+);
+
 export const LandingGate: React.FC<LandingGateProps> = ({
   tributes,
   pendingQrSessionId,
+  pendingGoogleUser,
   onAuthenticated,
   onOpenGamemakerAuthModal,
   theme = 'dark',
   onToggleTheme,
 }) => {
-  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
+  const [signingIn, setSigningIn] = useState(false);
+  const [googleAccount, setGoogleAccount] = useState<{
+    uid: string;
+    email?: string | null;
+    displayName?: string | null;
+    photoURL?: string | null;
+  } | null>(pendingGoogleUser || null);
 
-  // Sign-In state
-  const [signInUsername, setSignInUsername] = useState('');
-  const [signInPassword, setSignInPassword] = useState('');
-  const [showSignInPassword, setShowSignInPassword] = useState(false);
+  const activeGoogle = googleAccount || pendingGoogleUser || null;
 
-  // Sign-Up state
-  const [name, setName] = useState('');
-  const [username, setUsername] = useState('');
+  // Profile setup state for first-time Google sign-ins
+  const [name, setName] = useState(activeGoogle?.displayName || '');
   const [category, setCategory] = useState<SkillCategory>('Intermediate');
   const [bio, setBio] = useState('');
-  const [password, setPassword] = useState('');
-  const [showSignUpPassword, setShowSignUpPassword] = useState(false);
-  const [avatarUrl, setAvatarUrl] = useState<string>('');
-
+  const [avatarUrl, setAvatarUrl] = useState<string>(activeGoogle?.photoURL || '');
   const [formError, setFormError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleSignInSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = signInTributeAccount(signInUsername, signInPassword);
-    if (!res.success || !res.player) {
-      setFormError(res.error || 'Invalid Tribute Username or Password.');
-      return;
-    }
+  useEffect(() => {
+    if (!pendingGoogleUser) return;
+    setName((prev) => prev || pendingGoogleUser.displayName || pendingGoogleUser.email?.split('@')[0] || '');
+    setAvatarUrl((prev) => prev || pendingGoogleUser.photoURL || '');
+  }, [pendingGoogleUser?.uid]);
+
+  const handleGoogleSignIn = async () => {
     setFormError(null);
-    onAuthenticated(res.player);
+    setSigningIn(true);
+    try {
+      const res = await signInWithGoogle();
+      if (!res.success || !res.user) {
+        setFormError(res.error || 'Could not sign in with Google.');
+        return;
+      }
+
+      const existingPlayers = getTributes();
+      const existing =
+        existingPlayers.find((p) => p.id === res.user!.uid) ||
+        tributes.find((p) => p.id === res.user!.uid);
+
+      if (existing) {
+        onAuthenticated(existing);
+        return;
+      }
+
+      // First-time Google sign-in: prompt player to pick Skill Category / District
+      setGoogleAccount({
+        uid: res.user.uid,
+        email: res.user.email,
+        displayName: res.user.displayName,
+        photoURL: res.user.photoURL,
+      });
+      setName(res.user.displayName || res.user.email?.split('@')[0] || '');
+      setAvatarUrl(res.user.photoURL || '');
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleSwitchAccount = async () => {
+    await signOutAllAuth();
+    setGoogleAccount(null);
+    setName('');
+    setAvatarUrl('');
+    setBio('');
+    setFormError(null);
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -83,18 +149,19 @@ export const LandingGate: React.FC<LandingGateProps> = ({
     }
   };
 
-  const handleSignUpSubmit = (e: React.FormEvent) => {
+  const handleProfileSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const res = registerTributeAccount({
-      name,
-      username,
+    if (!activeGoogle) return;
+    const res = createGoogleTributeProfile({
+      uid: activeGoogle.uid,
+      email: activeGoogle.email || undefined,
+      name: name || activeGoogle.displayName || 'Tribute',
       category,
       bio: bio.trim() || undefined,
-      avatarUrl: avatarUrl || undefined,
-      password,
+      avatarUrl: avatarUrl || activeGoogle.photoURL || undefined,
     });
     if (!res.success || !res.player) {
-      setFormError(res.error || 'Unable to complete sign up. Please check your details.');
+      setFormError(res.error || 'Unable to save your Tribute profile.');
       return;
     }
     setFormError(null);
@@ -103,10 +170,9 @@ export const LandingGate: React.FC<LandingGateProps> = ({
 
   return (
     <div className="min-h-screen bg-[#f6f4ef] dark:bg-[#090a0d] text-stone-900 dark:text-neutral-100 flex flex-col font-sans selection:bg-amber-500/30 transition-colors duration-200">
-      {/* Top Navigation Bar (3-zone contract) */}
+      {/* Top Navigation Bar */}
       <header className="sticky top-0 z-40 bg-white/90 dark:bg-[#090a0d]/90 backdrop-blur-md border-b border-stone-200 dark:border-white/[0.07]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Brand Title */}
           <a
             href="#top"
             className="flex items-center gap-2.5 whitespace-nowrap shrink-0"
@@ -121,7 +187,6 @@ export const LandingGate: React.FC<LandingGateProps> = ({
             </span>
           </a>
 
-          {/* Zone 2: Clean Single-Line Nav Links */}
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-stone-600 dark:text-neutral-400 shrink-0">
             <a
               href="#how-it-works"
@@ -137,7 +202,6 @@ export const LandingGate: React.FC<LandingGateProps> = ({
             </a>
           </nav>
 
-          {/* Zone 3: Theme + Primary Staff Action */}
           <div className="flex items-center gap-2 shrink-0">
             {onToggleTheme && (
               <button
@@ -166,12 +230,11 @@ export const LandingGate: React.FC<LandingGateProps> = ({
       </header>
 
       <main id="top" className="flex-1">
-        {/* Pending QR Notice when arriving via phone camera link */}
         {pendingQrSessionId && (
           <div className="bg-amber-400 text-black px-4 py-2.5 text-center text-xs sm:text-sm font-semibold">
             <span className="inline-flex items-center justify-center gap-1.5 flex-wrap">
               <QrCode className="w-4 h-4 shrink-0" />
-              Reaping QR code scanned for <strong>{pendingQrSessionId}</strong>. Sign in or sign up
+              Reaping QR code scanned for <strong>{pendingQrSessionId}</strong>. Sign in with Google
               below to enter this session directly.
             </span>
           </div>
@@ -180,7 +243,6 @@ export const LandingGate: React.FC<LandingGateProps> = ({
         {/* Hero + Auth Split */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 lg:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            {/* Left Column: Pure Typographic Brand Statement (No Hero Photo) */}
             <div className="lg:col-span-7 space-y-6">
               <div className="space-y-3">
                 <div className="space-y-1">
@@ -208,112 +270,27 @@ export const LandingGate: React.FC<LandingGateProps> = ({
               </div>
 
               <p className="text-base text-stone-600 dark:text-neutral-400 leading-relaxed max-w-xl">
-                Sign in with your Tribute Username or register a new profile, scan the Gamemaker&apos;s daily QR code or enter the Game Code, and join live doubles rotations across four arenas.
+                Sign in securely with your Google account, scan the Gamemaker&apos;s daily QR code or
+                enter the Game Code, and join live doubles rotations across four arenas.
               </p>
             </div>
 
-            {/* Right Column: Sign In / Sign Up Card */}
+            {/* Right Column: Google Sign-In Card or First-Time Profile Setup */}
             <div className="lg:col-span-5">
               <div className="rounded-2xl bg-white dark:bg-[#11131a] border border-stone-200 dark:border-white/[0.08] p-5 sm:p-6 space-y-5 shadow-sm dark:shadow-none">
-                <div className="space-y-1">
-                  <span className="text-xs font-mono text-amber-700 dark:text-amber-400 font-semibold">
-                    Step 1 of 2 · Tribute Access
-                  </span>
-                  <h2 className="font-cinzel text-xl font-bold text-stone-900 dark:text-white">
-                    {authMode === 'signin' ? 'Tribute Sign In' : 'Create Tribute Account'}
-                  </h2>
-                </div>
-
-                {/* Segmented Auth Mode Switcher */}
-                <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-stone-100 dark:bg-[#0b0d12] border border-stone-200 dark:border-white/[0.06]">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMode('signin');
-                      setFormError(null);
-                    }}
-                    className={`min-h-[44px] py-2 px-3 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap ${
-                      authMode === 'signin'
-                        ? 'bg-white dark:bg-[#191c27] text-stone-900 dark:text-amber-200 shadow-xs'
-                        : 'text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200'
-                    }`}
-                  >
-                    Sign In
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMode('signup');
-                      setFormError(null);
-                    }}
-                    className={`min-h-[44px] py-2 px-3 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap ${
-                      authMode === 'signup'
-                        ? 'bg-white dark:bg-[#191c27] text-stone-900 dark:text-amber-200 shadow-xs'
-                        : 'text-stone-600 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200'
-                    }`}
-                  >
-                    Sign Up
-                  </button>
-                </div>
-
-                {authMode === 'signin' ? (
-                  <form onSubmit={handleSignInSubmit} className="space-y-4">
-                    <div>
-                      <label
-                        htmlFor="landing-signin-username"
-                        className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1.5"
-                      >
-                        Tribute Username
-                      </label>
-                      <input
-                        id="landing-signin-username"
-                        type="text"
-                        required
-                        autoComplete="username"
-                        value={signInUsername}
-                        onChange={(e) => {
-                          setSignInUsername(e.target.value);
-                          setFormError(null);
-                        }}
-                        placeholder="Enter your tribute username"
-                        className="w-full min-h-[46px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="landing-signin-password"
-                        className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1.5"
-                      >
-                        Password
-                      </label>
-                      <div className="relative">
-                        <input
-                          id="landing-signin-password"
-                          type={showSignInPassword ? 'text' : 'password'}
-                          required
-                          autoComplete="current-password"
-                          value={signInPassword}
-                          onChange={(e) => {
-                            setSignInPassword(e.target.value);
-                            setFormError(null);
-                          }}
-                          placeholder="Enter your password"
-                          className="w-full min-h-[46px] pl-3.5 pr-11 py-2.5 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowSignInPassword((v) => !v)}
-                          aria-label={showSignInPassword ? 'Hide password' : 'Show password'}
-                          className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center text-stone-500 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200 rounded-lg"
-                        >
-                          {showSignInPassword ? (
-                            <EyeOff className="w-4 h-4" />
-                          ) : (
-                            <Eye className="w-4 h-4" />
-                          )}
-                        </button>
-                      </div>
+                {!activeGoogle ? (
+                  <>
+                    <div className="space-y-1.5">
+                      <span className="text-xs font-mono text-amber-700 dark:text-amber-400 font-semibold">
+                        Step 1 of 2 · Tribute Access
+                      </span>
+                      <h2 className="font-cinzel text-xl font-bold text-stone-900 dark:text-white">
+                        Sign In with Google
+                      </h2>
+                      <p className="text-sm text-stone-600 dark:text-neutral-400 leading-relaxed">
+                        Use your Google account to create or access your Tribute profile across any
+                        device. No separate password required.
+                      </p>
                     </div>
 
                     {formError && (
@@ -324,33 +301,62 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                     )}
 
                     <button
-                      type="submit"
-                      className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-bold text-sm tracking-wide shadow-md inline-flex items-center justify-center gap-2 transition-all active:scale-95"
+                      type="button"
+                      disabled={signingIn}
+                      onClick={handleGoogleSignIn}
+                      className="w-full min-h-[52px] px-5 py-3 rounded-xl bg-white dark:bg-[#171a24] hover:bg-stone-50 dark:hover:bg-[#1f2433] border border-stone-300 dark:border-neutral-700 text-stone-900 dark:text-neutral-100 font-semibold text-sm tracking-wide shadow-sm inline-flex items-center justify-center gap-3 transition-all active:scale-[0.99] disabled:opacity-60"
                     >
-                      <span>Sign In</span>
-                      <ArrowRight className="w-4 h-4" />
+                      {signingIn ? (
+                        <Loader2 className="w-5 h-5 animate-spin text-amber-600 dark:text-amber-400" />
+                      ) : (
+                        <GoogleGlyph className="w-5 h-5 shrink-0" />
+                      )}
+                      <span>{signingIn ? 'Connecting to Google...' : 'Continue with Google'}</span>
                     </button>
 
-                    <p className="text-sm text-center text-stone-500 dark:text-neutral-400">
-                      New to The Shuttle Games?{' '}
+                    <div className="pt-2 border-t border-stone-200 dark:border-white/[0.06] flex items-center justify-between text-xs text-stone-500 dark:text-neutral-400">
+                      <span>Club organizer?</span>
                       <button
                         type="button"
-                        onClick={() => {
-                          setAuthMode('signup');
-                          setFormError(null);
-                        }}
-                        className="text-amber-700 dark:text-amber-400 font-semibold hover:underline"
+                        onClick={onOpenGamemakerAuthModal}
+                        className="text-amber-700 dark:text-amber-400 font-semibold hover:underline inline-flex items-center gap-1"
                       >
-                        Create a Tribute account
+                        <Shield className="w-3.5 h-3.5" />
+                        Gamemaker Sign In
                       </button>
-                    </p>
-                  </form>
+                    </div>
+                  </>
                 ) : (
-                  <form onSubmit={handleSignUpSubmit} className="space-y-3.5">
-                    {/* Optional Profile Picture */}
+                  <form onSubmit={handleProfileSubmit} className="space-y-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="space-y-1">
+                        <span className="text-xs font-mono text-amber-700 dark:text-amber-400 font-semibold">
+                          Complete Your Profile
+                        </span>
+                        <h2 className="font-cinzel text-xl font-bold text-stone-900 dark:text-white">
+                          Claim Your District
+                        </h2>
+                        {activeGoogle.email && (
+                          <p className="text-xs font-mono text-stone-500 dark:text-neutral-400 truncate">
+                            {activeGoogle.email}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleSwitchAccount}
+                        className="min-h-[36px] px-2.5 py-1 rounded-lg text-xs text-stone-500 dark:text-neutral-400 hover:text-red-700 dark:hover:text-red-300 inline-flex items-center gap-1 shrink-0"
+                        title="Switch Google account"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        Switch
+                      </button>
+                    </div>
+
+                    {/* Profile Avatar */}
                     <div className="flex items-center gap-3.5 p-3 rounded-xl bg-stone-50 dark:bg-[#0e1017] border border-stone-200 dark:border-white/[0.06]">
                       <TributeAvatar
-                        name={name || 'New Tribute'}
+                        name={name || activeGoogle.displayName || 'Tribute'}
                         avatarUrl={avatarUrl || undefined}
                         size="lg"
                       />
@@ -401,13 +407,13 @@ export const LandingGate: React.FC<LandingGateProps> = ({
 
                     <div>
                       <label
-                        htmlFor="landing-signup-name"
+                        htmlFor="landing-profile-name"
                         className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1"
                       >
                         Tribute Name
                       </label>
                       <input
-                        id="landing-signup-name"
+                        id="landing-profile-name"
                         type="text"
                         required
                         value={name}
@@ -415,42 +421,20 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                           setName(e.target.value);
                           setFormError(null);
                         }}
-                        placeholder="Enter your full name"
+                        placeholder="Enter your display name"
                         className="w-full min-h-[46px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
                       />
                     </div>
 
                     <div>
                       <label
-                        htmlFor="landing-signup-username"
-                        className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1"
-                      >
-                        Tribute Username
-                      </label>
-                      <input
-                        id="landing-signup-username"
-                        type="text"
-                        required
-                        autoComplete="username"
-                        value={username}
-                        onChange={(e) => {
-                          setUsername(e.target.value.replace(/\s+/g, ''));
-                          setFormError(null);
-                        }}
-                        placeholder="e.g., katniss12"
-                        className="w-full min-h-[46px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="landing-signup-category"
+                        htmlFor="landing-profile-category"
                         className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1"
                       >
                         Skill Category &amp; District
                       </label>
                       <select
-                        id="landing-signup-category"
+                        id="landing-profile-category"
                         value={category}
                         onChange={(e) => setCategory(e.target.value as SkillCategory)}
                         className="w-full min-h-[46px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 focus:outline-none focus:border-amber-500"
@@ -465,13 +449,13 @@ export const LandingGate: React.FC<LandingGateProps> = ({
 
                     <div>
                       <label
-                        htmlFor="landing-signup-bio"
+                        htmlFor="landing-profile-bio"
                         className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1"
                       >
                         Short Bio (Optional)
                       </label>
                       <textarea
-                        id="landing-signup-bio"
+                        id="landing-profile-bio"
                         rows={2}
                         maxLength={180}
                         value={bio}
@@ -479,43 +463,6 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                         placeholder="Favorite shot, doubles style, or arena motto..."
                         className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500 resize-none"
                       />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="landing-signup-password"
-                        className="block text-sm font-medium text-stone-700 dark:text-neutral-300 mb-1"
-                      >
-                        Password
-                      </label>
-                      <div className="relative">
-                        <input
-                          id="landing-signup-password"
-                          type={showSignUpPassword ? 'text' : 'password'}
-                          required
-                          autoComplete="new-password"
-                          minLength={4}
-                          value={password}
-                          onChange={(e) => {
-                            setPassword(e.target.value);
-                            setFormError(null);
-                          }}
-                          placeholder="Create a password (min. 4 characters)"
-                          className="w-full min-h-[46px] pl-3.5 pr-11 py-2.5 bg-stone-50 dark:bg-[#0b0d12] border border-stone-300 dark:border-neutral-800 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowSignUpPassword((v) => !v)}
-                          aria-label={showSignUpPassword ? 'Hide password' : 'Show password'}
-                          className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center text-stone-500 dark:text-neutral-400 hover:text-stone-900 dark:hover:text-neutral-200 rounded-lg"
-                        >
-                          {showSignUpPassword ? (
-                            <EyeOff className="w-4 h-4" />
-                          ) : (
-                            <Eye className="w-4 h-4" />
-                          )}
-                        </button>
-                      </div>
                     </div>
 
                     {formError && (
@@ -530,7 +477,7 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                       className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-bold text-sm tracking-wide shadow-md inline-flex items-center justify-center gap-2 transition-all active:scale-95"
                     >
                       <Check className="w-4 h-4" />
-                      Sign Up &amp; Continue
+                      Save Profile &amp; Continue
                     </button>
                   </form>
                 )}
@@ -539,7 +486,7 @@ export const LandingGate: React.FC<LandingGateProps> = ({
           </div>
         </section>
 
-        {/* How It Works (3-Step Flow) */}
+        {/* How It Works */}
         <section
           id="how-it-works"
           className="border-t border-stone-200 dark:border-white/[0.06] py-12 sm:py-16 bg-white/60 dark:bg-[#0c0e14]/70"
@@ -550,20 +497,22 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                 How Club Open Play Works
               </h2>
               <p className="text-sm text-stone-600 dark:text-neutral-400">
-                Every session follows a three-step entry path from registration to your first doubles match.
+                Every session follows a three-step entry path from registration to your first doubles
+                match.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="p-6 rounded-2xl bg-white dark:bg-[#11131a] border border-stone-200 dark:border-white/[0.07] space-y-2">
                 <span className="font-mono text-xs text-amber-700 dark:text-amber-400 font-semibold block">
-                  01. Sign In or Sign Up
+                  01. Sign In with Google
                 </span>
                 <h3 className="font-cinzel text-lg font-bold text-stone-900 dark:text-white">
                   Access Your Tribute Account
                 </h3>
                 <p className="text-sm text-stone-600 dark:text-neutral-400 leading-relaxed">
-                  Sign in using your Tribute Username and Password, or sign up with your name, skill category, and password to claim your District.
+                  Sign in with Google on any device and claim your District by selecting your skill
+                  category once.
                 </p>
               </div>
 
@@ -575,7 +524,8 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                   Check Into Today&apos;s Session
                 </h3>
                 <p className="text-sm text-stone-600 dark:text-neutral-400 leading-relaxed">
-                  Scan the daily QR Code generated by the Gamemaker or type in the active Game Code to verify your attendance for the day.
+                  Scan the daily QR Code generated by the Gamemaker or type in the active Game Code
+                  to verify your attendance for the day.
                 </p>
               </div>
 
@@ -587,7 +537,8 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                   Queue, Play &amp; Bestow Gifts
                 </h3>
                 <p className="text-sm text-stone-600 dark:text-neutral-400 leading-relaxed">
-                  Enter the open-play queue, hear your Arena callout from the Capitol announcer, and submit post-match Sponsor&apos;s Gifts to rejoin automatically.
+                  Request open-play entry, hear your Arena callout from the Capitol announcer, and
+                  submit post-match Sponsor&apos;s Gifts to rejoin.
                 </p>
               </div>
             </div>
