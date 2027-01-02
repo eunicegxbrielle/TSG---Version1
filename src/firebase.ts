@@ -3,7 +3,7 @@ import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
-const CUSTOM_AUTH_DOMAIN = 'theshuttlegames.cc';
+const CUSTOM_AUTH_DOMAIN = 'auth.theshuttlegames.cc';
 const app = initializeApp({
   ...firebaseConfig,
   authDomain: CUSTOM_AUTH_DOMAIN,
