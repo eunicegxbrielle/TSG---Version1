@@ -1,0 +1,32 @@
+{
+  "id": "/",
+  "name": "The Shuttle Games · The Reaping",
+  "short_name": "ShuttleGames",
+  "description": "The Shuttle Games Badminton Club: The Reaping open play queue, Arena matchmaking, Sponsor's Gifts, and Victors leaderboards.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#f6f4ef",
+  "background_color": "#000000",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
