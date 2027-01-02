@@ -27,6 +27,28 @@ import {
   getSessionVerifiedAttendees,
   normalizePlayerStats,
 } from './ranking';
+import {
+  appendPlayerSessionJoined,
+  appendSessionAttendeeCloud,
+  clearPreReadyMatchesCloud,
+  clearQueueCloud,
+  deleteCredentialCloud,
+  deletePlayerCloud,
+  deletePreReadyMatchCloud,
+  deleteQueueEntryCloud,
+  initCloudSync,
+  pushActiveSessionId,
+  pushAllCourts,
+  pushCourt,
+  pushCredential,
+  pushMatchHistory,
+  pushPlayer,
+  pushPreReadyMatch,
+  pushQueueEntry,
+  pushSession,
+  updateAllSessionsActiveFlag,
+  waitForInitialCloudSync,
+} from './cloudSync';
 
 const INITIAL_SESSIONS: QueueSession[] = [
   {
@@ -190,6 +212,53 @@ export async function initializeStorage(): Promise<void> {
 
     localStorage.setItem(STORAGE_KEYS.CLEAN_USERS_MIGRATION, '1');
   }
+
+  // Start real-time Firestore sync BEFORE seeding defaults so a fresh phone never
+  // overwrites live sessions, players, or queue entries created on another device.
+  initCloudSync({
+    onActiveSessionId: (sessionId) => {
+      localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION_ID, sessionId);
+    },
+    onPlayers: (players) => {
+      localStorage.setItem(STORAGE_KEYS.PLAYERS, JSON.stringify(players));
+    },
+    onCredentials: (creds) => {
+      localStorage.setItem(STORAGE_KEYS.TRIBUTE_CREDENTIALS, JSON.stringify(creds));
+    },
+    onSessions: (remoteSessions) => {
+      let existingQrById: Record<string, string> = {};
+      try {
+        const existingRaw = localStorage.getItem(STORAGE_KEYS.SESSIONS);
+        if (existingRaw) {
+          const parsed: QueueSession[] = JSON.parse(existingRaw);
+          parsed.forEach((s) => {
+            if (s.id && s.qrCodeUrl) existingQrById[s.id] = s.qrCodeUrl;
+          });
+        }
+      } catch {
+        existingQrById = {};
+      }
+      const merged = remoteSessions.map((s) => ({
+        ...s,
+        qrCodeUrl: s.qrCodeUrl || existingQrById[s.id] || '',
+      }));
+      localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(merged));
+    },
+    onQueue: (queue) => {
+      localStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify(queue));
+    },
+    onCourts: (courts) => {
+      localStorage.setItem(STORAGE_KEYS.COURTS, JSON.stringify(courts));
+    },
+    onPreReadyMatches: (matches) => {
+      localStorage.setItem(STORAGE_KEYS.PRE_READY_MATCHES, JSON.stringify(matches));
+    },
+    onMatchHistory: (matches) => {
+      localStorage.setItem(STORAGE_KEYS.MATCH_HISTORY, JSON.stringify(matches));
+    },
+  });
+
+  await waitForInitialCloudSync(3500);
 
   if (!localStorage.getItem(STORAGE_KEYS.PLAYERS)) {
     localStorage.setItem(STORAGE_KEYS.PLAYERS, JSON.stringify([]));
@@ -532,6 +601,7 @@ export function createOrUpdatePlayer(
     if (bio !== undefined) existing.bio = bio;
     if (avatarUrl) existing.avatarUrl = avatarUrl;
     saveTributes(players);
+    void pushPlayer(existing);
     setCurrentPlayerId(existing.id);
     return existing;
   }
@@ -560,6 +630,7 @@ export function createOrUpdatePlayer(
 
   players.push(newPlayer);
   saveTributes(players);
+  void pushPlayer(newPlayer);
   setCurrentPlayerId(newPlayer.id);
 
   // NOTE: Registrations without actual attendance MUST NOT count toward monthly ranking eligibility.
@@ -652,10 +723,10 @@ export function registerTributeAccount(params: {
   if (!cleanName) {
     return { success: false, error: 'Please enter your Tribute Name.' };
   }
-  if (!cleanUsername || cleanUsername.length < 3 || /\s/.test(cleanUsername)) {
+  if (!cleanUsername || cleanUsername.length < 3 || !/^[a-zA-Z0-9_.\-]+$/.test(cleanUsername)) {
     return {
       success: false,
-      error: 'Tribute Username must be at least 3 characters with no spaces.',
+      error: 'Tribute Username must be at least 3 characters (letters, numbers, _, ., or - only, no spaces).',
     };
   }
   if (!params.password || params.password.length < 4) {
@@ -706,13 +777,16 @@ export function registerTributeAccount(params: {
 
   players.push(newPlayer);
   saveTributes(players);
+  void pushPlayer(newPlayer);
 
   const salt = generateSalt();
+  const passwordHash = hashTributePassword(params.password, salt);
   creds[usernameKey] = {
     playerId: newPlayer.id,
-    passwordHash: hashTributePassword(params.password, salt),
+    passwordHash,
   };
   saveTributeCredentials(creds);
+  void pushCredential(usernameKey, newPlayer.id, passwordHash);
   setCurrentPlayerId(newPlayer.id);
 
   // NOTE: Do NOT add newly registered accounts to attendedPlayerIds / tributesPresent.
@@ -811,10 +885,10 @@ export function resetTributePasswordByGamemaker(params: {
     requestedUsername || player.username?.trim() || existingCredKey || '';
   const usernameKey = finalUsername.toLowerCase();
 
-  if (!finalUsername || finalUsername.length < 3 || /\s/.test(finalUsername)) {
+  if (!finalUsername || finalUsername.length < 3 || !/^[a-zA-Z0-9_.\-]+$/.test(finalUsername)) {
     return {
       success: false,
-      error: 'Username must be at least 3 characters with no spaces so the player can sign in.',
+      error: 'Username must be at least 3 characters (letters, numbers, _, ., or - only, no spaces).',
     };
   }
 
@@ -839,19 +913,23 @@ export function resetTributePasswordByGamemaker(params: {
   // Remove stale credential key if username changed
   if (existingCredKey && existingCredKey !== usernameKey) {
     delete creds[existingCredKey];
+    void deleteCredentialCloud(existingCredKey);
   }
 
   const salt = generateSalt();
+  const passwordHash = hashTributePassword(newPassword, salt);
   creds[usernameKey] = {
     playerId,
-    passwordHash: hashTributePassword(newPassword, salt),
+    passwordHash,
   };
   saveTributeCredentials(creds);
+  void pushCredential(usernameKey, playerId, passwordHash);
 
   // Sync player.username if newly set or updated
   if (player.username !== finalUsername) {
     players[playerIdx] = { ...player, username: finalUsername };
     saveTributes(players);
+    void pushPlayer(players[playerIdx]);
   }
 
   return { success: true, player: players[playerIdx] };
@@ -892,6 +970,7 @@ export function deleteTributeAccountByGamemaker(
   // Remove player record
   const updatedPlayers = players.filter((p) => p.id !== playerId);
   saveTributes(updatedPlayers);
+  void deletePlayerCloud(playerId);
 
   // Remove stored login credentials for this player
   const creds = getTributeCredentials();
@@ -899,6 +978,7 @@ export function deleteTributeAccountByGamemaker(
   Object.keys(creds).forEach((usernameKey) => {
     if (creds[usernameKey].playerId === playerId) {
       delete creds[usernameKey];
+      void deleteCredentialCloud(usernameKey);
       credsChanged = true;
     }
   });
@@ -906,48 +986,54 @@ export function deleteTributeAccountByGamemaker(
     saveTributeCredentials(creds);
   }
 
-  // Remove from queue and re-index positions
+  // Remove from queue
   const queue = getQueue();
-  const filteredQueue = queue
-    .filter((entry) => entry.playerId !== playerId)
-    .map((entry, idx) => ({ ...entry, position: idx + 1 }));
+  const filteredQueue = queue.filter((entry) => entry.playerId !== playerId);
   if (filteredQueue.length !== queue.length) {
     saveQueue(filteredQueue);
+    void deleteQueueEntryCloud(playerId);
   }
 
   // Remove any staged pre-ready matches involving this player
   const preReady = getPreReadyMatches();
-  const filteredPreReady = preReady.filter(
-    (m) =>
-      m.team1.player1.id !== playerId &&
-      m.team1.player2?.id !== playerId &&
-      m.team2.player1.id !== playerId &&
-      m.team2.player2?.id !== playerId
-  );
+  const removedPreReadyIds: string[] = [];
+  const filteredPreReady = preReady.filter((m) => {
+    const involves =
+      m.team1.player1.id === playerId ||
+      m.team1.player2?.id === playerId ||
+      m.team2.player1.id === playerId ||
+      m.team2.player2?.id === playerId;
+    if (involves) removedPreReadyIds.push(m.id);
+    return !involves;
+  });
   if (filteredPreReady.length !== preReady.length) {
     savePreReadyMatches(filteredPreReady);
+    removedPreReadyIds.forEach((id) => void deletePreReadyMatchCloud(id));
   }
 
   // Remove from session attendance arrays
   const sessions = getSessions();
-  let sessionsChanged = false;
+  const changedSessions: QueueSession[] = [];
   sessions.forEach((sess) => {
+    let dirty = false;
     const prevPresent = sess.tributesPresent || [];
     const nextPresent = prevPresent.filter((id) => id !== playerId);
     if (nextPresent.length !== prevPresent.length) {
       sess.tributesPresent = nextPresent;
-      sessionsChanged = true;
+      dirty = true;
     }
     if (Array.isArray(sess.attendedPlayerIds)) {
       const nextAttended = sess.attendedPlayerIds.filter((id) => id !== playerId);
       if (nextAttended.length !== sess.attendedPlayerIds.length) {
         sess.attendedPlayerIds = nextAttended;
-        sessionsChanged = true;
+        dirty = true;
       }
     }
+    if (dirty) changedSessions.push(sess);
   });
-  if (sessionsChanged) {
+  if (changedSessions.length > 0) {
     saveSessions(sessions);
+    changedSessions.forEach((sess) => void pushSession(sess));
   }
 
   // Sign out if this deleted player is the active signed-in user in this browser
@@ -992,41 +1078,49 @@ export function updatePlayerProfile(
 
   players[idx] = target;
   saveTributes(players);
+  void pushPlayer(target);
 
   // Sync queue entries
   const queue = getQueue();
-  let queueChanged = false;
+  const updatedQueueEntries: QueueEntry[] = [];
   queue.forEach((q) => {
     if (q.playerId === playerId) {
       q.playerName = target.name;
       q.playerCategory = target.category;
       q.playerDistrict = target.district;
       q.avatarUrl = target.avatarUrl;
-      queueChanged = true;
+      updatedQueueEntries.push(q);
     }
   });
-  if (queueChanged) saveQueue(queue);
+  if (updatedQueueEntries.length > 0) {
+    saveQueue(queue);
+    const sid = getEnteredReapingSessionId() || getActiveSessionId();
+    updatedQueueEntries.forEach((q) => void pushQueueEntry(q, sid));
+  }
 
   // Sync active court matches
   const courts = getCourts();
-  let courtsChanged = false;
-  const syncMatchPlayer = (p?: Player): Player | undefined => {
+  const updatedCourts = new Set<Court>();
+  const syncMatchPlayer = (court: Court, p?: Player): Player | undefined => {
     if (!p) return p;
     if (p.id === playerId) {
-      courtsChanged = true;
+      updatedCourts.add(court);
       return { ...target };
     }
     return p;
   };
   courts.forEach((c) => {
     if (c.currentMatch) {
-      c.currentMatch.team1.player1 = syncMatchPlayer(c.currentMatch.team1.player1) || c.currentMatch.team1.player1;
-      c.currentMatch.team1.player2 = syncMatchPlayer(c.currentMatch.team1.player2);
-      c.currentMatch.team2.player1 = syncMatchPlayer(c.currentMatch.team2.player1) || c.currentMatch.team2.player1;
-      c.currentMatch.team2.player2 = syncMatchPlayer(c.currentMatch.team2.player2);
+      c.currentMatch.team1.player1 = syncMatchPlayer(c, c.currentMatch.team1.player1) || c.currentMatch.team1.player1;
+      c.currentMatch.team1.player2 = syncMatchPlayer(c, c.currentMatch.team1.player2);
+      c.currentMatch.team2.player1 = syncMatchPlayer(c, c.currentMatch.team2.player1) || c.currentMatch.team2.player1;
+      c.currentMatch.team2.player2 = syncMatchPlayer(c, c.currentMatch.team2.player2);
     }
   });
-  if (courtsChanged) saveCourts(courts);
+  if (updatedCourts.size > 0) {
+    saveCourts(courts);
+    updatedCourts.forEach((c) => void pushCourt(c));
+  }
 
   return target;
 }
@@ -1048,6 +1142,7 @@ export function addToQueue(player: Player): QueueEntry[] {
   const idx = queue.findIndex((q) => q.playerId === player.id);
   if (idx >= 0) return queue;
 
+  const activeSessionId = getEnteredReapingSessionId() || getActiveSessionId();
   const entry: QueueEntry = {
     id: `q-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
     playerId: player.id,
@@ -1060,9 +1155,9 @@ export function addToQueue(player: Player): QueueEntry[] {
 
   queue.push(entry);
   saveQueue(queue);
+  void pushQueueEntry(entry, activeSessionId);
 
-  // Mark session joined
-  const activeSessionId = getActiveSessionId();
+  // Mark session joined atomically across all connected devices
   if (activeSessionId && !player.sessionsJoined.includes(activeSessionId)) {
     player.sessionsJoined.push(activeSessionId);
     const players = getTributes();
@@ -1071,6 +1166,7 @@ export function addToQueue(player: Player): QueueEntry[] {
       players[pIdx] = player;
       saveTributes(players);
     }
+    void appendPlayerSessionJoined(player.id, activeSessionId);
   }
 
   return queue;
@@ -1079,6 +1175,7 @@ export function addToQueue(player: Player): QueueEntry[] {
 export function removeFromQueue(playerId: string): QueueEntry[] {
   const queue = getQueue().filter((q) => q.playerId !== playerId);
   saveQueue(queue);
+  void deleteQueueEntryCloud(playerId);
   return queue;
 }
 
@@ -1164,8 +1261,11 @@ export function getActiveSessionId(): string {
   return localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION_ID) || 'SHUTTLE-75-QUARTER';
 }
 
-export function setActiveSessionId(sessionId: string): void {
+export function setActiveSessionId(sessionId: string, syncToCloud: boolean = true): void {
   localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION_ID, sessionId);
+  if (syncToCloud) {
+    void pushActiveSessionId(sessionId);
+  }
 }
 
 export function buildSessionShareUrl(
@@ -1309,8 +1409,10 @@ export function resolveAndEnterSessionByCodeOrQr(
   });
 
   // If the scanned QR carries self-contained session details (e.g. newly created on
-  // another device, browser, or preview/shared URL), reconstruct and store it locally.
+  // another device before initial cloud snapshot arrived), reconstruct and store it
+  // WITHOUT wiping any existing queue, courts, or staged matches in the shared session.
   const isValidSessionToken = /^[A-Z0-9_-]{4,64}$/i.test(parsed.sessionId);
+  let wasReconstructed = false;
   if (!matched && parsed.hasUrlMetadata && isValidSessionToken) {
     const safeDate = parsed.date || new Date().toISOString();
     const safeMonth = parsed.month || getManilaMonthKey(safeDate);
@@ -1331,11 +1433,8 @@ export function resolveAndEnterSessionByCodeOrQr(
       attendedPlayerIds: [],
     };
     sessions.unshift(reconstructed);
-    // Fresh session on this device: clear any stale/seeded queue, live courts, and staged matches
-    saveQueue([]);
-    saveCourts(createEmptyCourts(safeCourts));
-    savePreReadyMatches([]);
     matched = reconstructed;
+    wasReconstructed = true;
   }
 
   if (!matched) {
@@ -1349,29 +1448,38 @@ export function resolveAndEnterSessionByCodeOrQr(
     s.isActive = s.id === matched!.id;
   });
 
-  if (playerId) {
-    if (getSessionLifecycleStatus(matched) !== 'cancelled') {
-      if (!Array.isArray(matched.attendedPlayerIds)) {
-        matched.attendedPlayerIds = Array.from(new Set(matched.tributesPresent || []));
-      }
-      if (!matched.attendedPlayerIds.includes(playerId)) {
-        matched.attendedPlayerIds.push(playerId);
-      }
-      if (!matched.tributesPresent.includes(playerId)) {
-        matched.tributesPresent.push(playerId);
-      }
-      const players = getTributes();
-      const pIdx = players.findIndex((p) => p.id === playerId);
-      if (pIdx >= 0 && !players[pIdx].sessionsJoined.includes(matched.id)) {
-        players[pIdx].sessionsJoined.push(matched.id);
-        saveTributes(players);
-      }
+  const canRecordAttendance = Boolean(playerId && getSessionLifecycleStatus(matched) !== 'cancelled');
+  if (canRecordAttendance && playerId) {
+    if (!Array.isArray(matched.attendedPlayerIds)) {
+      matched.attendedPlayerIds = Array.from(new Set(matched.tributesPresent || []));
+    }
+    if (!matched.attendedPlayerIds.includes(playerId)) {
+      matched.attendedPlayerIds.push(playerId);
+    }
+    if (!matched.tributesPresent.includes(playerId)) {
+      matched.tributesPresent.push(playerId);
+    }
+    const players = getTributes();
+    const pIdx = players.findIndex((p) => p.id === playerId);
+    if (pIdx >= 0 && !players[pIdx].sessionsJoined.includes(matched.id)) {
+      players[pIdx].sessionsJoined.push(matched.id);
+      saveTributes(players);
     }
   }
 
   saveSessions(sessions);
-  setActiveSessionId(matched.id);
+  setActiveSessionId(matched.id, false);
   setEnteredReapingSessionId(matched.id);
+
+  // Sync atomically to Firestore so all phones and the Gamemaker console see the join immediately
+  if (wasReconstructed) {
+    void pushSession(matched);
+  } else if (canRecordAttendance && playerId) {
+    void appendSessionAttendeeCloud(matched.id, playerId);
+  }
+  if (canRecordAttendance && playerId) {
+    void appendPlayerSessionJoined(playerId, matched.id);
+  }
 
   return { success: true, session: matched };
 }
@@ -1424,20 +1532,30 @@ export async function createNewSession(name: string, courtCount: number = 4): Pr
     attendedPlayerIds: [],
   };
 
+  const oldQueueIds = getQueue().map((q) => q.playerId);
+  const oldPreReadyIds = getPreReadyMatches().map((m) => m.id);
+  const emptyCourts = createEmptyCourts(safeCourts);
+
   const sessions = getSessions();
   // set others to inactive
   sessions.forEach((s) => (s.isActive = false));
   sessions.unshift(newSession);
   saveSessions(sessions);
-  setActiveSessionId(id);
+  setActiveSessionId(id, true);
 
   // Start the newly created session completely empty:
   // no players in queue, no active court matches, no staged matches,
   // and players must sign in and enter with the new session's QR/Game Code.
   saveQueue([]);
-  saveCourts(createEmptyCourts(safeCourts));
+  saveCourts(emptyCourts);
   savePreReadyMatches([]);
   setEnteredReapingSessionId(null);
+
+  // Broadcast the clean new session to Firestore so all phones scanning this QR share it live
+  void updateAllSessionsActiveFlag(id, sessions);
+  void pushAllCourts(emptyCourts);
+  void clearQueueCloud(oldQueueIds);
+  void clearPreReadyMatchesCloud(oldPreReadyIds);
 
   return newSession;
 }
@@ -1460,6 +1578,7 @@ export function setSessionLifecycleStatus(
       target.reapingStatus = 'open';
     }
     saveSessions(sessions);
+    void pushSession(target);
   }
   return sessions;
 }
@@ -1487,6 +1606,7 @@ export function setPlayerSessionAttendance(
   target.attendedPlayerIds = updatedList;
   target.tributesPresent = updatedList;
   saveSessions(sessions);
+  void pushSession(target);
 
   const players = getTributes();
   const player = players.find((p) => p.id === playerId);
@@ -1499,6 +1619,7 @@ export function setPlayerSessionAttendance(
     }
     player.sessionsJoined = Array.from(joinedSet);
     saveTributes(players);
+    void pushPlayer(player);
   }
 
   return sessions;
@@ -1544,10 +1665,12 @@ export function assignPlayersToCourt(
   courts[courtIndex].status = 'in_game';
   courts[courtIndex].currentMatch = newMatch;
   saveCourts(courts);
+  void pushCourt(courts[courtIndex]);
 
   // Remove players from queue
   const queue = getQueue().filter((q) => !playerIds.includes(q.playerId));
   saveQueue(queue);
+  playerIds.forEach((pid) => void deleteQueueEntryCloud(pid));
 
   return { success: true };
 }
@@ -1694,11 +1817,16 @@ export function recordMatchScore(
   t1Players.forEach((p) => updatePlayerWinLoss(p, winningTeam === 1, scoreTeam1, scoreTeam2));
   t2Players.forEach((p) => updatePlayerWinLoss(p, winningTeam === 2, scoreTeam2, scoreTeam1));
   saveTributes(allTributes);
+  const participantIds = new Set([...t1Players, ...t2Players].map((p) => p.id));
+  allTributes
+    .filter((t) => participantIds.has(t.id))
+    .forEach((t) => void pushPlayer(t));
 
   // Add match to history
   const history = getMatchHistory();
   history.unshift(match);
   saveMatchHistory(history);
+  void pushMatchHistory(match);
 
   // Update session total matches count & verified attendance (deduplicated per session)
   if (sess) {
@@ -1711,12 +1839,14 @@ export function recordMatchScore(
       sess.tributesPresent = updatedAttendees;
     }
     saveSessions(sessions);
+    void pushSession(sess);
   }
 
   // Free the court for next game
   courts[courtIndex].status = 'available';
   courts[courtIndex].currentMatch = undefined;
   saveCourts(courts);
+  void pushCourt(courts[courtIndex]);
 
   return { match, winningTeam };
 }
@@ -1782,12 +1912,17 @@ export function submitSponsorGifts(payload: SponsorGiftPayload): void {
   });
 
   saveTributes(tributes);
+  const recipientIds = new Set(payload.recipients.map((r) => r.playerId));
+  tributes
+    .filter((t) => recipientIds.has(t.id))
+    .forEach((t) => void pushPlayer(t));
 
   // Mark match as kudos submitted by this giver
   if (match) {
     if (!match.kudosSubmittedBy.includes(payload.giverId)) {
       match.kudosSubmittedBy.push(payload.giverId);
       saveMatchHistory(history);
+      void pushMatchHistory(match);
     }
   }
 
@@ -2060,6 +2195,7 @@ export function setActiveSessionReapingStatus(status: ReapingQueueStatus): void 
   if (curr) {
     curr.reapingStatus = status;
     saveSessions(sessions);
+    void pushSession(curr);
   }
 }
 
@@ -2096,6 +2232,7 @@ export function createPreReadyMatch(
   const existing = getPreReadyMatches();
   existing.push(newMatch);
   savePreReadyMatches(existing);
+  void pushPreReadyMatch(newMatch);
   playMockingjayWhistle();
   return newMatch;
 }
@@ -2103,6 +2240,7 @@ export function createPreReadyMatch(
 export function deletePreReadyMatch(id: string): void {
   const existing = getPreReadyMatches().filter((m) => m.id !== id);
   savePreReadyMatches(existing);
+  void deletePreReadyMatchCloud(id);
 }
 
 export function deployPreReadyMatchToCourt(
@@ -2125,6 +2263,7 @@ export function deployPreReadyMatchToCourt(
   if (res.success) {
     preReadyMatches.splice(matchIdx, 1);
     savePreReadyMatches(preReadyMatches);
+    void deletePreReadyMatchCloud(preReadyMatchId);
   }
   return res;
 }

@@ -42,6 +42,7 @@ import {
   extractQrSessionLabel,
 } from './utils/storage';
 import { getCurrentManilaMonthKey, getManilaMonthKey } from './utils/ranking';
+import { subscribeToCloudUpdates } from './utils/cloudSync';
 import {
   isSoundEnabled,
   setSoundEnabled,
@@ -104,6 +105,8 @@ export const Version2App: React.FC<Version2AppProps> = ({
   const lastActiveMatchIdRef = useRef<string | null>(null);
   const lastPreReadyMatchIdRef = useRef<string | null>(null);
   const lastPendingKudosMatchIdRef = useRef<string | null>(null);
+  const activeTabRef = useRef<AppTabV2>(activeTab);
+  activeTabRef.current = activeTab;
 
   const checkAndNotifyPlayerTransitions = (
     player: Player | null,
@@ -177,7 +180,14 @@ export const Version2App: React.FC<Version2AppProps> = ({
     const c = getCourts();
     const s = getSessions();
     const activeId = getActiveSessionId();
-    const activeSess = s.find((sess) => sess.id === activeId) || s[0] || null;
+    const localEnteredId = getEnteredReapingSessionId();
+    const effectiveSessionId =
+      activeTabRef.current !== 'gamemaker' && localEnteredId ? localEnteredId : activeId;
+    const activeSess =
+      s.find((sess) => sess.id === effectiveSessionId) ||
+      s.find((sess) => sess.id === activeId) ||
+      s[0] ||
+      null;
     const auth = getGamemakerAuth();
 
     setAllTributes(tributes);
@@ -187,7 +197,7 @@ export const Version2App: React.FC<Version2AppProps> = ({
     setSessions(s);
     setActiveSession(activeSess);
     setGamemakerAuthLocal(auth);
-    setEnteredSessionId(getEnteredReapingSessionId());
+    setEnteredSessionId(localEnteredId);
 
     if (currPlayer) {
       const status = getPlayerMatchStatus(currPlayer.id);
@@ -237,12 +247,18 @@ export const Version2App: React.FC<Version2AppProps> = ({
     init();
   }, []);
 
-  // Poll local state periodically so changes reflect instantly
+  // Subscribe to real-time Firestore cloud updates across all phones & Gamemaker console
   useEffect(() => {
+    const unsubscribe = subscribeToCloudUpdates(() => {
+      refreshData();
+    });
     const interval = setInterval(() => {
       refreshData();
-    }, 2000);
-    return () => clearInterval(interval);
+    }, 5000);
+    return () => {
+      unsubscribe();
+      clearInterval(interval);
+    };
   }, []);
 
   // Re-check player status when currentPlayer changes

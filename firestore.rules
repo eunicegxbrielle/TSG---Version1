@@ -1,0 +1,250 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared validation primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUsernameKey(id) {
+      return id is string && id.size() >= 3 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_.\\-]+$');
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['Newbie', 'Beginner', 'Lower Intermediate', 'Intermediate', 'Advance'];
+    }
+
+    function isValidSessionStatus(st) {
+      return st in ['active', 'completed', 'cancelled'];
+    }
+
+    function isValidReapingStatus(st) {
+      return st in ['open', 'closed', 'full'];
+    }
+
+    function isValidCourtStatus(st) {
+      return st in ['available', 'in_game', 'scoring'];
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidAppState(data) {
+      return data.keys().hasAll(['activeSessionId', 'updatedAt'])
+        && data.keys().hasOnly(['activeSessionId', 'updatedAt'])
+        && isValidId(data.activeSessionId)
+        && data.updatedAt is number;
+    }
+
+    function isValidPlayer(data, playerId) {
+      return data.keys().hasAll(['id', 'name', 'category', 'district', 'stats', 'sponsorGifts', 'sessionsJoined'])
+        && data.keys().hasOnly([
+          'id', 'name', 'username', 'category', 'district', 'avatarUrl', 'avatarSeed', 'bio',
+          'isProfilePublic', 'stats', 'sessionStats', 'monthlyStats',
+          'sponsorGifts', 'monthlySponsorGifts', 'sessionSponsorGifts',
+          'sessionsJoined', 'updatedAt'
+        ])
+        && data.id == playerId
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && (!('username' in data) || (data.username is string && data.username.size() >= 1 && data.username.size() <= 64))
+        && isValidCategory(data.category)
+        && data.district is string && data.district.size() >= 1 && data.district.size() <= 40
+        && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 400000))
+        && (!('avatarSeed' in data) || (data.avatarSeed is string && data.avatarSeed.size() <= 128))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 600))
+        && (!('isProfilePublic' in data) || data.isProfilePublic is bool)
+        && data.stats is map
+        && (!('sessionStats' in data) || data.sessionStats is map)
+        && (!('monthlyStats' in data) || data.monthlyStats is map)
+        && data.sponsorGifts is map
+        && (!('monthlySponsorGifts' in data) || data.monthlySponsorGifts is map)
+        && (!('sessionSponsorGifts' in data) || data.sessionSponsorGifts is map)
+        && data.sessionsJoined is list && data.sessionsJoined.size() <= 200
+        && (data.sessionsJoined.size() == 0 || data.sessionsJoined[0] is string)
+        && (!('updatedAt' in data) || data.updatedAt is number);
+    }
+
+    function isValidCredential(data, usernameKey) {
+      return data.keys().hasAll(['usernameKey', 'playerId', 'passwordHash', 'updatedAt'])
+        && data.keys().hasOnly(['usernameKey', 'playerId', 'passwordHash', 'updatedAt'])
+        && data.usernameKey == usernameKey
+        && isValidUsernameKey(data.usernameKey)
+        && isValidId(data.playerId)
+        && data.passwordHash is string && data.passwordHash.size() >= 8 && data.passwordHash.size() <= 256
+        && data.updatedAt is number;
+    }
+
+    function isValidSession(data, sessionId) {
+      return data.keys().hasAll([
+          'id', 'code', 'name', 'date', 'month', 'courtCount',
+          'isActive', 'status', 'reapingStatus', 'totalMatchesPlayed',
+          'tributesPresent', 'attendedPlayerIds'
+        ])
+        && data.keys().hasOnly([
+          'id', 'code', 'name', 'date', 'month', 'courtCount',
+          'isActive', 'status', 'reapingStatus', 'totalMatchesPlayed',
+          'tributesPresent', 'attendedPlayerIds', 'updatedAt'
+        ])
+        && data.id == sessionId
+        && isValidId(data.id)
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 64
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.date is string && data.date.size() >= 4 && data.date.size() <= 64
+        && data.month is string && data.month.size() == 7 && data.month.matches('^\\d{4}-\\d{2}$')
+        && data.courtCount is number && data.courtCount >= 1 && data.courtCount <= 20
+        && data.isActive is bool
+        && isValidSessionStatus(data.status)
+        && isValidReapingStatus(data.reapingStatus)
+        && data.totalMatchesPlayed is number && data.totalMatchesPlayed >= 0 && data.totalMatchesPlayed <= 100000
+        && data.tributesPresent is list && data.tributesPresent.size() <= 200
+        && (data.tributesPresent.size() == 0 || data.tributesPresent[0] is string)
+        && data.attendedPlayerIds is list && data.attendedPlayerIds.size() <= 200
+        && (data.attendedPlayerIds.size() == 0 || data.attendedPlayerIds[0] is string)
+        && (!('updatedAt' in data) || data.updatedAt is number);
+    }
+
+    function isValidQueueEntry(data, playerId) {
+      return data.keys().hasAll(['id', 'playerId', 'playerName', 'playerCategory', 'playerDistrict', 'joinedAt'])
+        && data.keys().hasOnly([
+          'id', 'playerId', 'playerName', 'playerCategory', 'playerDistrict',
+          'avatarUrl', 'joinedAt', 'sessionId', 'assignedCourtId'
+        ])
+        && data.playerId == playerId
+        && isValidId(data.playerId)
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 128
+        && data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 120
+        && isValidCategory(data.playerCategory)
+        && data.playerDistrict is string && data.playerDistrict.size() >= 1 && data.playerDistrict.size() <= 40
+        && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 400000))
+        && data.joinedAt is number
+        && (!('sessionId' in data) || (data.sessionId is string && data.sessionId.size() <= 128))
+        && (!('assignedCourtId' in data) || data.assignedCourtId == null || (data.assignedCourtId is number && data.assignedCourtId >= 1 && data.assignedCourtId <= 20));
+    }
+
+    function isValidCourt(data, courtId) {
+      return data.keys().hasAll(['id', 'name', 'arenaSubtitle', 'status'])
+        && data.keys().hasOnly(['id', 'name', 'arenaSubtitle', 'status', 'currentMatch', 'updatedAt'])
+        && isValidId(courtId)
+        && data.id is number && data.id >= 1 && data.id <= 20
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 64
+        && data.arenaSubtitle is string && data.arenaSubtitle.size() >= 1 && data.arenaSubtitle.size() <= 64
+        && isValidCourtStatus(data.status)
+        && (!('currentMatch' in data) || data.currentMatch == null || data.currentMatch is map)
+        && (!('updatedAt' in data) || data.updatedAt is number);
+    }
+
+    function isValidPreReadyMatch(data, matchId) {
+      return data.keys().hasAll(['id', 'sessionId', 'team1', 'team2', 'stagedAt'])
+        && data.keys().hasOnly(['id', 'sessionId', 'team1', 'team2', 'stagedAt', 'targetCourtId'])
+        && data.id == matchId
+        && isValidId(data.id)
+        && data.sessionId is string && data.sessionId.size() >= 1 && data.sessionId.size() <= 128
+        && data.team1 is map
+        && data.team2 is map
+        && data.stagedAt is number
+        && (!('targetCourtId' in data) || data.targetCourtId == null || (data.targetCourtId is number && data.targetCourtId >= 1 && data.targetCourtId <= 20));
+    }
+
+    function isValidMatchHistory(data, matchId) {
+      return data.keys().hasAll(['id', 'sessionId', 'courtId', 'courtName', 'team1', 'team2', 'startTime', 'kudosSubmittedBy'])
+        && data.keys().hasOnly([
+          'id', 'sessionId', 'courtId', 'courtName', 'team1', 'team2',
+          'startTime', 'endTime', 'winnerTeam', 'kudosSubmittedBy'
+        ])
+        && data.id == matchId
+        && isValidId(data.id)
+        && data.sessionId is string && data.sessionId.size() >= 1 && data.sessionId.size() <= 128
+        && data.courtId is number && data.courtId >= 1 && data.courtId <= 20
+        && data.courtName is string && data.courtName.size() >= 1 && data.courtName.size() <= 64
+        && data.team1 is map
+        && data.team2 is map
+        && data.startTime is number
+        && (!('endTime' in data) || data.endTime is number)
+        && (!('winnerTeam' in data) || data.winnerTeam in [1, 2])
+        && data.kudosSubmittedBy is list && data.kudosSubmittedBy.size() <= 20
+        && (data.kudosSubmittedBy.size() == 0 || data.kudosSubmittedBy[0] is string);
+    }
+
+    // Global active session state
+    match /appState/{stateId} {
+      allow get: if stateId == 'global';
+      allow create, update: if stateId == 'global' && isValidAppState(incoming());
+      allow list, delete: if false;
+    }
+
+    // Registered players directory (always global across all sessions)
+    match /players/{playerId} {
+      allow get, list: if true;
+      allow create: if isValidId(playerId) && isValidPlayer(incoming(), playerId);
+      allow update: if isValidId(playerId)
+        && isValidPlayer(incoming(), playerId)
+        && incoming().id == resource.data.id;
+      allow delete: if isValidId(playerId);
+    }
+
+    // Isolated hashed login credentials keyed by lowercase username
+    match /credentials/{usernameKey} {
+      allow get, list: if true;
+      allow create: if isValidUsernameKey(usernameKey) && isValidCredential(incoming(), usernameKey);
+      allow update: if isValidUsernameKey(usernameKey)
+        && isValidCredential(incoming(), usernameKey)
+        && incoming().usernameKey == resource.data.usernameKey;
+      allow delete: if isValidUsernameKey(usernameKey);
+    }
+
+    // Queue sessions
+    match /sessions/{sessionId} {
+      allow get, list: if true;
+      allow create: if isValidId(sessionId) && isValidSession(incoming(), sessionId);
+      allow update: if isValidId(sessionId)
+        && isValidSession(incoming(), sessionId)
+        && incoming().id == resource.data.id;
+      allow delete: if isValidId(sessionId);
+    }
+
+    // Live Reaping waiting queue (doc ID == playerId for idempotency)
+    match /queue/{playerId} {
+      allow get, list: if true;
+      allow create: if isValidId(playerId) && isValidQueueEntry(incoming(), playerId);
+      allow update: if isValidId(playerId)
+        && isValidQueueEntry(incoming(), playerId)
+        && incoming().playerId == resource.data.playerId;
+      allow delete: if isValidId(playerId);
+    }
+
+    // Live Arena courts
+    match /courts/{courtId} {
+      allow get, list: if true;
+      allow create, update: if isValidId(courtId) && isValidCourt(incoming(), courtId);
+      allow delete: if isValidId(courtId);
+    }
+
+    // Pre-ready staged matches
+    match /preReadyMatches/{matchId} {
+      allow get, list: if true;
+      allow create: if isValidId(matchId) && isValidPreReadyMatch(incoming(), matchId);
+      allow update: if isValidId(matchId)
+        && isValidPreReadyMatch(incoming(), matchId)
+        && incoming().id == resource.data.id;
+      allow delete: if isValidId(matchId);
+    }
+
+    // Completed match history
+    match /matchHistory/{matchId} {
+      allow get, list: if true;
+      allow create: if isValidId(matchId) && isValidMatchHistory(incoming(), matchId);
+      allow update: if isValidId(matchId)
+        && isValidMatchHistory(incoming(), matchId)
+        && incoming().id == resource.data.id;
+      allow delete: if isValidId(matchId);
+    }
+  }
+}

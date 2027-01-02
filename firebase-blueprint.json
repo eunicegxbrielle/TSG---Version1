@@ -1,0 +1,378 @@
+{
+  "entities": {
+    "AppState": {
+      "title": "AppState",
+      "description": "Global active session pointer shared across all connected phones and the Gamemaker console.",
+      "type": "object",
+      "properties": {
+        "activeSessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Currently active session ID."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Last update timestamp in epoch milliseconds."
+        }
+      },
+      "required": ["activeSessionId", "updatedAt"]
+    },
+    "Player": {
+      "title": "Player",
+      "description": "Registered tribute account visible globally in the Capitol Account Directory across all sessions.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "username": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Newbie", "Beginner", "Lower Intermediate", "Intermediate", "Advance"]
+        },
+        "district": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "isProfilePublic": {
+          "type": "boolean"
+        },
+        "stats": {
+          "type": "object"
+        },
+        "sessionStats": {
+          "type": "object"
+        },
+        "monthlyStats": {
+          "type": "object"
+        },
+        "sponsorGifts": {
+          "type": "object"
+        },
+        "monthlySponsorGifts": {
+          "type": "object"
+        },
+        "sessionSponsorGifts": {
+          "type": "object"
+        },
+        "sessionsJoined": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      },
+      "required": ["id", "name", "category", "district", "stats", "sponsorGifts", "sessionsJoined"]
+    },
+    "Credential": {
+      "title": "Credential",
+      "description": "Salted password hash record isolated from public player profiles.",
+      "type": "object",
+      "properties": {
+        "usernameKey": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_.\\-]+$"
+        },
+        "playerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "passwordHash": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 256
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      },
+      "required": ["usernameKey", "playerId", "passwordHash", "updatedAt"]
+    },
+    "QueueSession": {
+      "title": "QueueSession",
+      "description": "A badminton queue session created by the Gamemaker or seeded history.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "date": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64
+        },
+        "month": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^\\d{4}-\\d{2}$"
+        },
+        "courtCount": {
+          "type": "number"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed", "cancelled"]
+        },
+        "reapingStatus": {
+          "type": "string",
+          "enum": ["open", "closed", "full"]
+        },
+        "totalMatchesPlayed": {
+          "type": "number"
+        },
+        "tributesPresent": {
+          "type": "array"
+        },
+        "attendedPlayerIds": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "name",
+        "date",
+        "month",
+        "courtCount",
+        "isActive",
+        "status",
+        "reapingStatus",
+        "totalMatchesPlayed",
+        "tributesPresent",
+        "attendedPlayerIds"
+      ]
+    },
+    "QueueEntry": {
+      "title": "QueueEntry",
+      "description": "Waiting player inside the live Reaping queue, keyed by playerId for idempotency.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "playerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "playerCategory": {
+          "type": "string",
+          "enum": ["Newbie", "Beginner", "Lower Intermediate", "Intermediate", "Advance"]
+        },
+        "playerDistrict": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "joinedAt": {
+          "type": "number"
+        },
+        "sessionId": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["id", "playerId", "playerName", "playerCategory", "playerDistrict", "joinedAt"]
+    },
+    "Court": {
+      "title": "Court",
+      "description": "Live arena/court status shared across all phones and Gamemaker console.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "arenaSubtitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "in_game", "scoring"]
+        },
+        "currentMatch": {
+          "type": "object"
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      },
+      "required": ["id", "name", "arenaSubtitle", "status"]
+    },
+    "PreReadyMatch": {
+      "title": "PreReadyMatch",
+      "description": "Staged doubles match waiting for an available court.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "team1": {
+          "type": "object"
+        },
+        "team2": {
+          "type": "object"
+        },
+        "stagedAt": {
+          "type": "number"
+        },
+        "targetCourtId": {
+          "type": "number"
+        }
+      },
+      "required": ["id", "sessionId", "team1", "team2", "stagedAt"]
+    },
+    "MatchHistory": {
+      "title": "MatchHistory",
+      "description": "Completed doubles match record used for rankings, head-to-head tie-breakers, and Sponsor's Gifts.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "courtId": {
+          "type": "number"
+        },
+        "courtName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "team1": {
+          "type": "object"
+        },
+        "team2": {
+          "type": "object"
+        },
+        "startTime": {
+          "type": "number"
+        },
+        "endTime": {
+          "type": "number"
+        },
+        "winnerTeam": {
+          "type": "number"
+        },
+        "kudosSubmittedBy": {
+          "type": "array"
+        }
+      },
+      "required": ["id", "sessionId", "courtId", "courtName", "team1", "team2", "startTime", "kudosSubmittedBy"]
+    }
+  },
+  "firestore": {
+    "/appState/{stateId}": {
+      "schema": { "$ref": "#/entities/AppState" },
+      "description": "Shared global app state (active session ID)."
+    },
+    "/players/{playerId}": {
+      "schema": { "$ref": "#/entities/Player" },
+      "description": "All registered tributes globally across every session."
+    },
+    "/credentials/{usernameKey}": {
+      "schema": { "$ref": "#/entities/Credential" },
+      "description": "Hashed tribute login credentials keyed by lowercase username."
+    },
+    "/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/QueueSession" },
+      "description": "Queue sessions created by the Gamemaker."
+    },
+    "/queue/{playerId}": {
+      "schema": { "$ref": "#/entities/QueueEntry" },
+      "description": "Live Reaping waiting queue keyed by playerId."
+    },
+    "/courts/{courtId}": {
+      "schema": { "$ref": "#/entities/Court" },
+      "description": "Live Arena courts and their active match."
+    },
+    "/preReadyMatches/{matchId}": {
+      "schema": { "$ref": "#/entities/PreReadyMatch" },
+      "description": "Staged pre-ready doubles matches."
+    },
+    "/matchHistory/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchHistory" },
+      "description": "Completed matches for rankings and kudos tracking."
+    }
+  }
+}
