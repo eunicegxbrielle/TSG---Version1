@@ -43,7 +43,7 @@ function getInitialTheme(): ThemeMode {
       // ignore storage errors
     }
   }
-  return 'dark';
+  return 'light';
 }
 
 export default function App() {

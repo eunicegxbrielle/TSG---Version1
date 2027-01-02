@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#090a0d" />
+    <meta name="theme-color" content="#f6f4ef" />
     <script>
       (function () {
         try {
           var saved = localStorage.getItem('tsg_theme');
-          var isLight = saved === 'light';
-          document.documentElement.classList.toggle('dark', !isLight);
+          var isDark = saved === 'dark';
+          document.documentElement.classList.toggle('dark', isDark);
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', isLight ? '#f6f4ef' : '#090a0d');
+          if (meta) meta.setAttribute('content', isDark ? '#090a0d' : '#f6f4ef');
         } catch (e) {}
       })();
     </script>

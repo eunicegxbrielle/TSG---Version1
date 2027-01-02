@@ -298,11 +298,22 @@ service cloud.firestore {
       allow delete: if isGamemaker() && isValidId(sessionId);
     }
 
-    // Official global Reaping queue (Gamemaker admin writes ONLY)
+    // Official global Reaping queue (players may auto-join/leave their own entry; Gamemaker manages all entries & court assignments)
     match /queue/{playerId} {
       allow get, list: if isSignedIn();
-      allow create, update: if isGamemaker() && isValidId(playerId) && isValidQueueEntry(incoming(), playerId);
-      allow delete: if isGamemaker() && isValidId(playerId);
+      allow create, update: if isSignedIn()
+        && isValidId(playerId)
+        && isValidQueueEntry(incoming(), playerId)
+        && (
+          isGamemaker()
+          || (
+            request.auth.uid == playerId
+            && (!('assignedCourtId' in incoming()) || incoming().assignedCourtId == null)
+          )
+        );
+      allow delete: if isSignedIn()
+        && isValidId(playerId)
+        && (isGamemaker() || request.auth.uid == playerId);
     }
 
     // Self-owned queue check-in requests approved by the Gamemaker into the official queue

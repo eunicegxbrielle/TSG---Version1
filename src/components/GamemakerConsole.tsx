@@ -160,7 +160,7 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
   // Registered Players & Queue Request Approval state
   const [playerSearch, setPlayerSearch] = useState<string>('');
   const [playerCategoryFilter, setPlayerCategoryFilter] = useState<string>('All');
-  const [autoApproveRequests, setAutoApproveRequests] = useState<boolean>(false);
+  const [autoApproveRequests, setAutoApproveRequests] = useState<boolean>(true);
   const [deleteTargetPlayer, setDeleteTargetPlayer] = useState<Player | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [directoryMsg, setDirectoryMsg] = useState<{
@@ -1655,7 +1655,8 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
         );
       })()}
 
-      {/* Pending Reaping Requests (Players request entry; Gamemaker approves into official queue) */}
+      {/* Legacy Pending Reaping Requests (auto-approved into official queue) */}
+      {queueRequests.length > 0 && (
       <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#12141c] border border-stone-200 dark:border-amber-900/40 shadow-sm dark:shadow-xl space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
@@ -1745,6 +1746,7 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
           </div>
         )}
       </div>
+      )}
 
       {/* Waiting Tributes Table */}
       <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#12141c] border border-stone-200 dark:border-amber-900/40 shadow-sm dark:shadow-xl space-y-4">

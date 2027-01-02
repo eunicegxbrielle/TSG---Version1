@@ -874,7 +874,8 @@ export async function updateAllSessionsActiveFlag(
 }
 
 export async function pushQueueEntry(entry: QueueEntry, sessionId?: string): Promise<void> {
-  if (!cloudAvailable || !auth.currentUser || !cachedIsAdmin || !entry?.playerId) return;
+  if (!cloudAvailable || !auth.currentUser || !entry?.playerId) return;
+  if (!cachedIsAdmin && entry.playerId !== auth.currentUser.uid) return;
   try {
     await setDoc(
       doc(db, 'queue', entry.playerId),
@@ -886,7 +887,8 @@ export async function pushQueueEntry(entry: QueueEntry, sessionId?: string): Pro
 }
 
 export async function deleteQueueEntryCloud(playerId: string): Promise<void> {
-  if (!cloudAvailable || !auth.currentUser || !cachedIsAdmin || !playerId) return;
+  if (!cloudAvailable || !auth.currentUser || !playerId) return;
+  if (!cachedIsAdmin && playerId !== auth.currentUser.uid) return;
   try {
     await deleteDoc(doc(db, 'queue', playerId));
   } catch (err) {

@@ -50,7 +50,6 @@ import {
   pushPlayer,
   pushPreReadyMatch,
   pushQueueEntry,
-  pushQueueRequest,
   pushSession,
   pushSponsorGiftEntry,
   signOutFirebaseAuth,
@@ -1054,38 +1053,8 @@ export function addToQueue(player: Player): QueueEntry[] {
   if (idx >= 0) return queue;
 
   const activeSessionId = getEnteredReapingSessionId() || getActiveSessionId();
-  const isAdmin = getCachedIsGamemaker();
 
-  // Regular authenticated users submit a self-owned check-in request;
-  // only the Gamemaker admin account can write to the official global queue.
-  if (!isAdmin) {
-    const req: QueueRequest = {
-      playerId: player.id,
-      playerName: player.name,
-      playerCategory: player.category,
-      playerDistrict: CATEGORY_TO_DISTRICT[player.category] || player.district,
-      avatarUrl: player.avatarUrl,
-      sessionId: activeSessionId,
-      requestedAt: Date.now(),
-    };
-    const reqs = getQueueRequests().filter((r) => r.playerId !== player.id);
-    reqs.push(req);
-    saveQueueRequests(reqs);
-    void pushQueueRequest(req);
-
-    if (activeSessionId && !player.sessionsJoined.includes(activeSessionId)) {
-      player.sessionsJoined.push(activeSessionId);
-      const players = getTributes();
-      const pIdx = players.findIndex((p) => p.id === player.id);
-      if (pIdx >= 0) {
-        players[pIdx] = player;
-        saveTributes(players);
-      }
-      void appendPlayerSessionJoined(player.id, activeSessionId);
-    }
-    return queue;
-  }
-
+  // All signed-in players are automatically admitted into the official Reaping queue.
   const entry: QueueEntry = {
     id: `q-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
     playerId: player.id,
@@ -1170,7 +1139,8 @@ export function removeFromQueue(playerId: string): QueueEntry[] {
   saveQueueRequests(reqs);
   void deleteQueueRequestCloud(playerId);
 
-  if (getCachedIsGamemaker()) {
+  const currentUid = getCachedAuthUser()?.uid;
+  if (getCachedIsGamemaker() || (currentUid && playerId === currentUid)) {
     const queue = getQueue().filter((q) => q.playerId !== playerId);
     saveQueue(queue);
     void deleteQueueEntryCloud(playerId);
