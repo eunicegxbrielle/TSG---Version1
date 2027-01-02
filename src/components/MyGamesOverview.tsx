@@ -1056,7 +1056,7 @@ export const MyGamesOverview: React.FC<MyGamesOverviewProps> = ({
 
             <div className="pt-1 flex items-center justify-between text-xs font-mono text-amber-700 dark:text-amber-500/80">
               <span>THE SHUTTLE GAMES</span>
-              <span className="italic">&ldquo;May the shots be ever on your favor.&rdquo;</span>
+              <span className="italic">&ldquo;May the shots be ever in your favor.&rdquo;</span>
             </div>
           </div>
 

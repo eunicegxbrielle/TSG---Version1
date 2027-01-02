@@ -295,7 +295,7 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
                   {activeMatch.team2.player2 && `& ${activeMatch.team2.player2.name}`}
                 </p>
                 <p className="text-sm font-medium italic text-amber-800 dark:text-amber-300 pt-0.5">
-                  &ldquo;May the shots be ever on your favor.&rdquo;
+                  &ldquo;May the shots be ever in your favor.&rdquo;
                 </p>
               </div>
             </div>

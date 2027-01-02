@@ -42,7 +42,7 @@
         },
         "category": {
           "type": "string",
-          "enum": ["Newbie", "Beginner", "Lower Intermediate", "Intermediate", "Advance"]
+          "enum": ["Newbie", "Beginner", "Lower Intermediate", "Intermediate", "Upper Intermediate", "Advance"]
         },
         "district": {
           "type": "string",
@@ -212,7 +212,7 @@
         },
         "playerCategory": {
           "type": "string",
-          "enum": ["Newbie", "Beginner", "Lower Intermediate", "Intermediate", "Advance"]
+          "enum": ["Newbie", "Beginner", "Lower Intermediate", "Intermediate", "Upper Intermediate", "Advance"]
         },
         "playerDistrict": {
           "type": "string",

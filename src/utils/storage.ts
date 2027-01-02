@@ -383,7 +383,7 @@ export async function initializeStorage(): Promise<void> {
     }
   }
 
-  // Ensure existing stored players have District 1-5, updated technical skills, avatarUrl, bio, and full-precision stats
+  // Ensure existing stored players have District 1-6, updated technical skills, avatarUrl, bio, and full-precision stats
   const storedPlayersRaw = localStorage.getItem(STORAGE_KEYS.PLAYERS);
   if (storedPlayersRaw) {
     try {

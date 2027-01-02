@@ -210,7 +210,7 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
       .filter(Boolean) as string[];
     const courtName = courts.find((c) => c.id === courtId)?.name || `Arena ${courtId}`;
     setAnnouncerNotice(
-      `Announcer called ${courtName}${names.length > 0 ? ` (${names.join(', ')})` : ''} — "May the shots be ever on your favor."`
+      `Announcer called ${courtName}${names.length > 0 ? ` (${names.join(', ')})` : ''} — "May the shots be ever in your favor."`
     );
 
     const loggedInId = getCurrentPlayer()?.id;
@@ -440,7 +440,7 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
       triggerArenaDeploymentAnnouncement(courtId, stagedPlayerIds);
       onDataUpdated();
       setPreReadyMsg({
-        text: `Pre-ready match deployed to ${courts.find((c) => c.id === courtId)?.name || `Arena ${courtId}`}! Tributes notified: "May the shots be ever on your favor."`,
+        text: `Pre-ready match deployed to ${courts.find((c) => c.id === courtId)?.name || `Arena ${courtId}`}! Tributes notified: "May the shots be ever in your favor."`,
         type: 'success',
       });
     } else {
@@ -1344,7 +1344,7 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
                           ].filter(Boolean) as string[];
                           announceDeskArenaCallout(court.name, names);
                           setAnnouncerNotice(
-                            `Announcer called ${court.name} (${names.join(', ')}) — "May the shots be ever on your favor."`
+                            `Announcer called ${court.name} (${names.join(', ')}) — "May the shots be ever in your favor."`
                           );
                         }}
                         className="min-h-[44px] py-2.5 px-3.5 bg-stone-100 dark:bg-neutral-800 hover:bg-stone-200 dark:hover:bg-neutral-700 text-amber-800 dark:text-amber-300 border border-stone-300 dark:border-amber-900/50 font-sans font-bold text-sm sm:text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 shrink-0"

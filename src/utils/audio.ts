@@ -255,7 +255,7 @@ export function announceArenaAssignmentAlert(courtName: string) {
   const arenaLabel = formatArenaLabel(courtName);
   setTimeout(() => {
     speakCapitolAnnouncement(
-      `Tribute, please go to ${arenaLabel}. May the shots be ever on your favor.`
+      `Tribute, please go to ${arenaLabel}. May the shots be ever in your favor.`
     );
   }, 900);
 }
@@ -268,7 +268,7 @@ export function announceDeskArenaCallout(courtName: string, _playerNames: string
   const arenaLabel = formatArenaLabel(courtName);
   setTimeout(() => {
     speakCapitolAnnouncement(
-      `Tribute, please go to ${arenaLabel}. May the shots be ever on your favor.`
+      `Tribute, please go to ${arenaLabel}. May the shots be ever in your favor.`
     );
   }, 900);
 }

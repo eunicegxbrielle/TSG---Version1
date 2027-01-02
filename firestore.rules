@@ -29,7 +29,7 @@ service cloud.firestore {
     }
 
     function isValidCategory(cat) {
-      return cat in ['Newbie', 'Beginner', 'Lower Intermediate', 'Intermediate', 'Advance'];
+      return cat in ['Newbie', 'Beginner', 'Lower Intermediate', 'Intermediate', 'Upper Intermediate', 'Advance'];
     }
 
     function isValidSessionStatus(st) {

@@ -449,7 +449,7 @@ export const Version2App: React.FC<Version2AppProps> = ({
             <div className="min-w-0 flex items-center gap-2">
               <Swords className="w-4 h-4 shrink-0" />
               <p className="font-sans font-bold text-sm sm:text-xs">
-                Tribute, please go to {activeMatch.courtName}. &ldquo;May the shots be ever on your favor.&rdquo;
+                Tribute, please go to {activeMatch.courtName}. &ldquo;May the shots be ever in your favor.&rdquo;
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">

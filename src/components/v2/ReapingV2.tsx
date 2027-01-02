@@ -227,7 +227,7 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
                   {activeMatch.team2.player1.name} &amp; {activeMatch.team2.player2?.name}
                 </div>
                 <div className="text-sm font-medium italic text-amber-800 dark:text-amber-300 pt-0.5">
-                  &ldquo;May the shots be ever on your favor.&rdquo;
+                  &ldquo;May the shots be ever in your favor.&rdquo;
                 </div>
               </div>
             </div>

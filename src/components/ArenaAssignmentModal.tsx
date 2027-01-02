@@ -78,7 +78,7 @@ export const ArenaAssignmentModal: React.FC<ArenaAssignmentModalProps> = ({
           {/* Official Capitol Quote */}
           <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-300 dark:border-amber-500/40 text-center">
             <p className="font-cinzel text-sm sm:text-base font-bold italic text-amber-900 dark:text-amber-200">
-              &ldquo;Tribute, please go to {match.courtName}. May the shots be ever on your favor.&rdquo;
+              &ldquo;Tribute, please go to {match.courtName}. May the shots be ever in your favor.&rdquo;
             </p>
           </div>
 

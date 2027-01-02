@@ -3,6 +3,7 @@ export type SkillCategory =
   | 'Beginner'
   | 'Lower Intermediate'
   | 'Intermediate'
+  | 'Upper Intermediate'
   | 'Advance';
 
 export const SKILL_CATEGORIES: SkillCategory[] = [
@@ -10,6 +11,7 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
   'Beginner',
   'Lower Intermediate',
   'Intermediate',
+  'Upper Intermediate',
   'Advance',
 ];
 
@@ -18,7 +20,8 @@ export const CATEGORY_TO_DISTRICT: Record<SkillCategory, string> = {
   Beginner: 'District 2',
   'Lower Intermediate': 'District 3',
   Intermediate: 'District 4',
-  Advance: 'District 5',
+  'Upper Intermediate': 'District 5',
+  Advance: 'District 6',
 };
 
 export const TECHNICAL_SKILLS = [

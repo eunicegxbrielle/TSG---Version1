@@ -265,7 +265,7 @@ export const LandingGate: React.FC<LandingGateProps> = ({
                 </h1>
 
                 <p className="font-cinzel italic text-lg sm:text-xl font-medium tracking-wide text-stone-700 dark:text-amber-200/90 pt-2">
-                  May the shots be ever on your favor.
+                  May the shots be ever in your favor.
                 </p>
               </div>
 
