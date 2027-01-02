@@ -228,7 +228,7 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
                   </span>
                   <span className="text-xs text-amber-800 dark:text-amber-300 font-mono font-bold">
                     {preReadyInfo.targetCourtId
-                      ? `Target: Arena ${preReadyInfo.targetCourtId}`
+                      ? `Target: ${courts.find((c) => c.id === preReadyInfo.targetCourtId)?.name || `Arena ${preReadyInfo.targetCourtId}`}`
                       : 'Assigned to the Next Available Arena!'}
                   </span>
                 </div>
@@ -561,7 +561,7 @@ export const TributeQueueView: React.FC<TributeQueueViewProps> = ({
                         {court.name}
                       </h3>
                       <span className="text-xs text-stone-500 dark:text-neutral-400 font-mono">
-                        Badminton Court {court.id} · Doubles
+                        {court.arenaSubtitle || `Court ${court.id}`} · Doubles
                       </span>
                     </div>
                   </div>

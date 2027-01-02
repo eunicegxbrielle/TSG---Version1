@@ -27,6 +27,9 @@ import {
   Lock,
   UserCheck,
   X,
+  Pencil,
+  Minus,
+  Plus,
 } from 'lucide-react';
 import {
   Court,
@@ -60,6 +63,10 @@ import {
   approveQueueRequest,
   approveAllQueueRequests,
   dismissQueueRequest,
+  addArenaCourt,
+  updateArenaCourt,
+  removeArenaCourt,
+  setArenaCourtCount,
   deleteTributeAccountByGamemaker,
   buildSessionShareUrl,
 } from '../utils/storage';
@@ -134,9 +141,21 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
   // New session modal state
   const [showNewSessionModal, setShowNewSessionModal] = useState(false);
   const [newSessionName, setNewSessionName] = useState('');
+  const [newSessionCourtCount, setNewSessionCourtCount] = useState<number>(
+    Math.max(1, courts.length || 4)
+  );
+  const [newSessionCourtLabels, setNewSessionCourtLabels] = useState<string>('');
   const [copiedLink, setCopiedLink] = useState(false);
   const [attendanceSessionId, setAttendanceSessionId] = useState<string>(activeSession.id);
   const [showManualAttendance, setShowManualAttendance] = useState<boolean>(false);
+
+  // Booked Courts / Arenas management state
+  const [newCourtName, setNewCourtName] = useState<string>('');
+  const [newCourtSubtitle, setNewCourtSubtitle] = useState<string>('');
+  const [editingCourtId, setEditingCourtId] = useState<number | null>(null);
+  const [editCourtName, setEditCourtName] = useState<string>('');
+  const [editCourtSubtitle, setEditCourtSubtitle] = useState<string>('');
+  const [courtMsg, setCourtMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   // Registered Players & Queue Request Approval state
   const [playerSearch, setPlayerSearch] = useState<string>('');
@@ -189,7 +208,7 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
     const names = playerIds
       .map((id) => allTributes.find((t) => t.id === id)?.name)
       .filter(Boolean) as string[];
-    const courtName = `Arena ${courtId}`;
+    const courtName = courts.find((c) => c.id === courtId)?.name || `Arena ${courtId}`;
     setAnnouncerNotice(
       `Announcer called ${courtName}${names.length > 0 ? ` (${names.join(', ')})` : ''} — "May the shots be ever on your favor."`
     );
@@ -278,7 +297,15 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
   const handleCreateSessionSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSessionName.trim()) return;
-    const created = await createNewSession(newSessionName.trim(), 4);
+    const customLabels = newSessionCourtLabels
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const created = await createNewSession(
+      newSessionName.trim(),
+      newSessionCourtCount,
+      customLabels.length > 0 ? customLabels : undefined
+    );
     setAttendanceSessionId(created.id);
     setShowManualAttendance(false);
     setReapingStatus('open');
@@ -291,8 +318,74 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
     setPreReadyT2P2('');
     setPreReadyTargetCourt(undefined);
     setPreReadyMsg(null);
+    setCourtMsg(null);
+    setEditingCourtId(null);
     setShowNewSessionModal(false);
     setNewSessionName('');
+    setNewSessionCourtLabels('');
+    onDataUpdated();
+  };
+
+  const handleQuickCourtCountChange = (nextCount: number) => {
+    const res = setArenaCourtCount(nextCount);
+    if (!res.success) {
+      setCourtMsg({ text: res.error || 'Could not update arena count.', type: 'error' });
+      return;
+    }
+    setCourtMsg({
+      text: `Booked courts updated to ${Math.max(1, Math.min(20, nextCount))}.`,
+      type: 'success',
+    });
+    onDataUpdated();
+  };
+
+  const handleAddCourtSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = addArenaCourt(newCourtName, newCourtSubtitle);
+    if (!res.success || !res.court) {
+      setCourtMsg({ text: res.error || 'Could not add arena.', type: 'error' });
+      return;
+    }
+    setNewCourtName('');
+    setNewCourtSubtitle('');
+    setCourtMsg({ text: `Added ${res.court.name} (${res.court.arenaSubtitle}).`, type: 'success' });
+    onDataUpdated();
+  };
+
+  const handleStartEditCourt = (court: Court) => {
+    setEditingCourtId(court.id);
+    setEditCourtName(court.name);
+    setEditCourtSubtitle(court.arenaSubtitle || `Court ${court.id}`);
+    setCourtMsg(null);
+  };
+
+  const handleSaveEditCourt = (courtId: number) => {
+    const res = updateArenaCourt(courtId, {
+      name: editCourtName,
+      arenaSubtitle: editCourtSubtitle,
+    });
+    if (!res.success || !res.court) {
+      setCourtMsg({ text: res.error || 'Could not update arena.', type: 'error' });
+      return;
+    }
+    setEditingCourtId(null);
+    setCourtMsg({ text: `Updated ${res.court.name}.`, type: 'success' });
+    onDataUpdated();
+  };
+
+  const handleRemoveCourt = (courtId: number) => {
+    const target = courts.find((c) => c.id === courtId);
+    const res = removeArenaCourt(courtId);
+    if (!res.success) {
+      setCourtMsg({ text: res.error || 'Could not remove arena.', type: 'error' });
+      return;
+    }
+    if (assigningCourtId === courtId) {
+      setAssigningCourtId(null);
+      setSelectedQueuePlayerIds([]);
+    }
+    if (editingCourtId === courtId) setEditingCourtId(null);
+    setCourtMsg({ text: `Removed ${target?.name || `Arena ${courtId}`}.`, type: 'success' });
     onDataUpdated();
   };
 
@@ -347,7 +440,7 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
       triggerArenaDeploymentAnnouncement(courtId, stagedPlayerIds);
       onDataUpdated();
       setPreReadyMsg({
-        text: `Pre-ready match deployed to Arena ${courtId}! Tributes notified: "May the shots be ever on your favor."`,
+        text: `Pre-ready match deployed to ${courts.find((c) => c.id === courtId)?.name || `Arena ${courtId}`}! Tributes notified: "May the shots be ever on your favor."`,
         type: 'success',
       });
     } else {
@@ -464,7 +557,10 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
 
           <button
             type="button"
-            onClick={() => setShowNewSessionModal(true)}
+            onClick={() => {
+              setNewSessionCourtCount(Math.max(1, courts.length || 4));
+              setShowNewSessionModal(true);
+            }}
             className="min-h-[42px] px-3.5 py-2 bg-gradient-to-r from-amber-500 to-amber-600 text-black font-sans font-bold text-xs sm:text-sm rounded-xl shadow-md hover:from-amber-400 hover:to-amber-500 transition-all flex items-center gap-1.5 active:scale-95"
           >
             <PlusCircle className="w-4 h-4" />
@@ -782,7 +878,9 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
                         #{idx + 1} ON DECK
                       </span>
                       <span className="text-xs sm:text-sm text-amber-700 dark:text-amber-300 font-mono font-bold">
-                        {staged.targetCourtId ? `Arena ${staged.targetCourtId}` : 'Next Available Arena'}
+                        {staged.targetCourtId
+                          ? courts.find((c) => c.id === staged.targetCourtId)?.name || `Arena ${staged.targetCourtId}`
+                          : 'Next Available Arena'}
                       </span>
                     </div>
 
@@ -884,7 +982,7 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
                             onClick={() => handleDeployPreReady(staged.id, c.id)}
                             className="min-h-[40px] px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-black font-mono font-bold text-xs rounded-lg"
                           >
-                            Arena {c.id}
+                            {c.name}
                           </button>
                         ))}
                       </div>
@@ -902,14 +1000,209 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
       </div>
 
       {/* ============================================================ */}
-      {/* THE ARENA (4 Arenas Grid) */}
+      {/* BOOKED COURTS & ARENAS MANAGER (Dynamic 1–20 Arenas) */}
+      {/* ============================================================ */}
+      <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#12141c] border border-stone-200 dark:border-amber-900/40 shadow-sm dark:shadow-xl space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-200 dark:border-neutral-800 pb-3">
+          <div>
+            <h3 className="font-cinzel text-base sm:text-lg font-bold text-stone-900 dark:text-amber-100">
+              Booked Courts &amp; Arenas ({courts.length})
+            </h3>
+            <p className="text-xs text-stone-600 dark:text-neutral-400">
+              Set the exact courts booked for this Reaping (1–20). Changes sync live to all players.
+            </p>
+          </div>
+
+          <div className="inline-flex items-center gap-1.5 self-start sm:self-auto bg-stone-50 dark:bg-[#151824] border border-stone-300 dark:border-neutral-700 rounded-xl p-1">
+            <button
+              type="button"
+              onClick={() => handleQuickCourtCountChange(courts.length - 1)}
+              disabled={courts.length <= 1}
+              aria-label="Remove last available court"
+              className="w-9 h-9 rounded-lg bg-white dark:bg-[#1d2030] border border-stone-200 dark:border-neutral-700 flex items-center justify-center text-stone-700 dark:text-neutral-200 hover:border-amber-500 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              <Minus className="w-4 h-4" />
+            </button>
+            <span className="px-3 font-mono font-bold text-sm text-stone-900 dark:text-amber-200 tabular-nums">
+              {courts.length} {courts.length === 1 ? 'Court' : 'Courts'}
+            </span>
+            <button
+              type="button"
+              onClick={() => handleQuickCourtCountChange(courts.length + 1)}
+              disabled={courts.length >= 20}
+              aria-label="Add a court"
+              className="w-9 h-9 rounded-lg bg-amber-500 hover:bg-amber-400 text-black flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {courtMsg && (
+          <div
+            className={`p-3 rounded-xl border text-xs sm:text-sm flex items-center justify-between gap-2 ${
+              courtMsg.type === 'success'
+                ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-300 dark:border-emerald-700/60 text-emerald-800 dark:text-emerald-200'
+                : 'bg-red-50 dark:bg-red-950/35 border-red-300 dark:border-red-700/60 text-red-800 dark:text-red-200'
+            }`}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              {courtMsg.type === 'success' ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 shrink-0" />
+              )}
+              <span className="truncate">{courtMsg.text}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCourtMsg(null)}
+              className="text-xs font-mono opacity-75 hover:opacity-100 shrink-0 px-1"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {/* Add Custom Court Form */}
+        <form onSubmit={handleAddCourtSubmit} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <input
+            type="text"
+            value={newCourtName}
+            onChange={(e) => setNewCourtName(e.target.value)}
+            placeholder="Arena name (e.g. Court 7, Center Court)"
+            maxLength={64}
+            className="sm:col-span-5 min-h-[42px] px-3 py-2 rounded-xl bg-stone-50 dark:bg-[#0e1017] border border-stone-300 dark:border-neutral-700 text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+          />
+          <input
+            type="text"
+            value={newCourtSubtitle}
+            onChange={(e) => setNewCourtSubtitle(e.target.value)}
+            placeholder="Court label (optional, e.g. Hall B)"
+            maxLength={64}
+            className="sm:col-span-4 min-h-[42px] px-3 py-2 rounded-xl bg-stone-50 dark:bg-[#0e1017] border border-stone-300 dark:border-neutral-700 text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+          />
+          <button
+            type="submit"
+            disabled={courts.length >= 20}
+            className="sm:col-span-3 min-h-[42px] px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-sans font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            <PlusCircle className="w-4 h-4" />
+            Add Arena
+          </button>
+        </form>
+
+        {/* Active Booked Courts List */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          {courts.map((court) => {
+            const isEditing = editingCourtId === court.id;
+            const isBusy = court.status === 'in_game' && Boolean(court.currentMatch);
+
+            if (isEditing) {
+              return (
+                <div
+                  key={court.id}
+                  className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-400 dark:border-amber-700/60 space-y-2"
+                >
+                  <input
+                    type="text"
+                    value={editCourtName}
+                    onChange={(e) => setEditCourtName(e.target.value)}
+                    maxLength={64}
+                    placeholder="Arena name"
+                    className="w-full min-h-[38px] px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0e1017] border border-stone-300 dark:border-neutral-700 text-sm text-stone-900 dark:text-neutral-100 focus:outline-none focus:border-amber-500"
+                  />
+                  <input
+                    type="text"
+                    value={editCourtSubtitle}
+                    onChange={(e) => setEditCourtSubtitle(e.target.value)}
+                    maxLength={64}
+                    placeholder="Court label"
+                    className="w-full min-h-[36px] px-2.5 py-1 rounded-lg bg-white dark:bg-[#0e1017] border border-stone-300 dark:border-neutral-700 text-xs font-mono text-stone-700 dark:text-neutral-200 focus:outline-none focus:border-amber-500"
+                  />
+                  <div className="flex items-center gap-1.5 justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setEditingCourtId(null)}
+                      className="min-h-[34px] px-2.5 rounded-lg bg-stone-200 dark:bg-neutral-800 text-stone-700 dark:text-neutral-300 text-xs font-mono"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSaveEditCourt(court.id)}
+                      className="min-h-[34px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
+                    >
+                      Save
+                    </button>
+                  </div>
+                </div>
+              );
+            }
+
+            return (
+              <div
+                key={court.id}
+                className="p-3 rounded-xl bg-stone-50 dark:bg-[#0e1017] border border-stone-200 dark:border-neutral-800 flex items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm font-bold text-stone-900 dark:text-neutral-100 truncate">
+                      {court.name}
+                    </span>
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        isBusy ? 'bg-amber-500' : 'bg-emerald-500'
+                      }`}
+                      title={isBusy ? 'In battle' : 'Available'}
+                    />
+                  </div>
+                  <div className="text-xs font-mono text-stone-500 dark:text-neutral-400 truncate">
+                    {court.arenaSubtitle || `Court ${court.id}`}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleStartEditCourt(court)}
+                    aria-label={`Rename ${court.name}`}
+                    className="w-8 h-8 rounded-lg hover:bg-stone-200 dark:hover:bg-neutral-800 text-stone-600 dark:text-neutral-400 hover:text-amber-700 dark:hover:text-amber-300 flex items-center justify-center transition-colors"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveCourt(court.id)}
+                    disabled={isBusy || courts.length <= 1}
+                    aria-label={`Remove ${court.name}`}
+                    title={
+                      isBusy
+                        ? 'Finish active match before removing'
+                        : courts.length <= 1
+                        ? 'At least 1 arena is required'
+                        : `Remove ${court.name}`
+                    }
+                    className="w-8 h-8 rounded-lg hover:bg-red-100 dark:hover:bg-red-950/40 text-stone-500 dark:text-neutral-400 hover:text-red-700 dark:hover:text-red-300 flex items-center justify-center disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ============================================================ */}
+      {/* THE ARENA (Dynamic Booked Arenas Grid) */}
       {/* ============================================================ */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Flame className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             <h3 className="font-cinzel text-lg font-bold text-stone-900 dark:text-amber-100">
-              The Arena · Active Battles ({courts.length} Arenas)
+              The Arena · Active Battles ({courts.length} {courts.length === 1 ? 'Arena' : 'Arenas'})
             </h3>
           </div>
           <span className="text-xs text-stone-500 dark:text-neutral-400 font-mono">
@@ -943,7 +1236,9 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
                       <h4 className="font-cinzel text-base font-bold text-stone-900 dark:text-amber-200">
                         {court.name}
                       </h4>
-                      <span className="text-xs text-stone-500 dark:text-neutral-400 font-mono">Court {court.id}</span>
+                      <span className="text-xs text-stone-500 dark:text-neutral-400 font-mono">
+                        {court.arenaSubtitle || `Court ${court.id}`}
+                      </span>
                     </div>
 
                     <div className="flex items-center gap-2">
@@ -2138,6 +2433,59 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
                   className="w-full min-h-[44px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#0e1017] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
                   required
                 />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-stone-700 dark:text-neutral-300 mb-1.5 font-mono">
+                  Booked Courts / Arenas (1–20)
+                </label>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setNewSessionCourtCount((c) => Math.max(1, c - 1))}
+                    className="min-h-[44px] w-11 rounded-xl bg-stone-100 dark:bg-[#0e1017] border border-stone-300 dark:border-neutral-700 flex items-center justify-center text-stone-800 dark:text-neutral-200 hover:border-amber-500"
+                    aria-label="Decrease courts"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
+                  <input
+                    type="number"
+                    min={1}
+                    max={20}
+                    value={newSessionCourtCount}
+                    onChange={(e) => {
+                      const val = parseInt(e.target.value, 10);
+                      if (!Number.isNaN(val)) {
+                        setNewSessionCourtCount(Math.max(1, Math.min(20, val)));
+                      }
+                    }}
+                    className="flex-1 min-h-[44px] px-3 py-2 text-center font-mono font-bold text-base sm:text-sm bg-stone-50 dark:bg-[#0e1017] border border-stone-300 dark:border-neutral-700 rounded-xl text-stone-900 dark:text-neutral-100 focus:outline-none focus:border-amber-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setNewSessionCourtCount((c) => Math.min(20, c + 1))}
+                    className="min-h-[44px] w-11 rounded-xl bg-amber-500 hover:bg-amber-400 text-black flex items-center justify-center"
+                    aria-label="Increase courts"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-neutral-300 mb-1.5 font-mono">
+                  Custom Court Names (optional, comma-separated)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Court 3, Court 5, Court 6"
+                  value={newSessionCourtLabels}
+                  onChange={(e) => setNewSessionCourtLabels(e.target.value)}
+                  className="w-full min-h-[44px] px-3.5 py-2.5 bg-stone-50 dark:bg-[#0e1017] border border-stone-300 dark:border-neutral-700 rounded-xl text-base sm:text-sm text-stone-900 dark:text-neutral-100 placeholder-stone-400 dark:placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                />
+                <p className="text-[11px] text-stone-500 dark:text-neutral-500 mt-1">
+                  If filled, creates one Arena per name listed above. You can also add, rename, or remove courts anytime in the console.
+                </p>
               </div>
 
               <p className="text-xs sm:text-sm text-stone-500 dark:text-neutral-400 leading-relaxed font-mono">

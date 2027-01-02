@@ -182,7 +182,7 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
                 <div className="text-xs font-mono text-amber-800 dark:text-amber-300 font-semibold">
                   On Deck ·{' '}
                   {preReadyInfo.targetCourtId
-                    ? `Arena ${preReadyInfo.targetCourtId}`
+                    ? courts.find((c) => c.id === preReadyInfo.targetCourtId)?.name || `Arena ${preReadyInfo.targetCourtId}`
                     : 'Next Available Arena'}
                 </div>
                 <h2 className="font-cinzel text-lg sm:text-xl font-bold text-stone-900 dark:text-white">
@@ -417,9 +417,11 @@ export const ReapingV2: React.FC<ReapingV2Props> = ({
               >
                 {/* Arena Header Line */}
                 <div className="flex items-center justify-between">
-                  <div className="flex items-baseline gap-2">
-                    <h3 className="font-cinzel text-base font-bold text-amber-800 dark:text-amber-200">{court.name}</h3>
-                    <span className="text-xs text-stone-500 dark:text-neutral-500 font-mono">Doubles</span>
+                  <div className="flex items-baseline gap-2 min-w-0">
+                    <h3 className="font-cinzel text-base font-bold text-amber-800 dark:text-amber-200 truncate">{court.name}</h3>
+                    <span className="text-xs text-stone-500 dark:text-neutral-500 font-mono truncate">
+                      {court.arenaSubtitle || `Court ${court.id}`}
+                    </span>
                   </div>
                   <span
                     className={`text-xs font-mono tabular-nums ${

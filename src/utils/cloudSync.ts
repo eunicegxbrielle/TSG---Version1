@@ -990,6 +990,15 @@ export async function pushAllCourts(courts: Court[]): Promise<void> {
   }
 }
 
+export async function deleteCourtCloud(courtId: number): Promise<void> {
+  if (!cloudAvailable || !auth.currentUser || !cachedIsAdmin || !courtId) return;
+  try {
+    await deleteDoc(doc(db, 'courts', String(courtId)));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `courts/${courtId}`);
+  }
+}
+
 export async function pushPreReadyMatch(match: PreReadyMatch): Promise<void> {
   if (!cloudAvailable || !auth.currentUser || !cachedIsAdmin || !match?.id) return;
   try {

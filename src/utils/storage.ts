@@ -35,6 +35,7 @@ import {
   clearPreReadyMatchesCloud,
   clearQueueCloud,
   clearQueueRequestsCloud,
+  deleteCourtCloud,
   deletePlayerCloud,
   deletePreReadyMatchCloud,
   deleteQueueEntryCloud,
@@ -1187,24 +1188,23 @@ export function getCourts(): Court[] {
     const list: Court[] = JSON.parse(stored);
     let changed = false;
     list.forEach((c) => {
-      const cleanName = `Arena ${c.id}`;
-      if (c.name !== cleanName) {
-        c.name = cleanName;
+      if (!c.name || !c.name.trim()) {
+        c.name = `Arena ${c.id}`;
         changed = true;
       }
-      if (c.arenaSubtitle && /cornucopia|training|forest|quarter/i.test(c.arenaSubtitle)) {
+      if (!c.arenaSubtitle || /cornucopia|training|forest|quarter/i.test(c.arenaSubtitle)) {
         c.arenaSubtitle = `Court ${c.id}`;
         changed = true;
       }
-      if (c.currentMatch?.courtName && c.currentMatch.courtName !== cleanName) {
-        c.currentMatch.courtName = cleanName;
+      if (c.currentMatch && (!c.currentMatch.courtName || !c.currentMatch.courtName.trim())) {
+        c.currentMatch.courtName = c.name;
         changed = true;
       }
     });
     if (changed) {
       localStorage.setItem(STORAGE_KEYS.COURTS, JSON.stringify(list));
     }
-    return list;
+    return list.sort((a, b) => a.id - b.id);
   } catch {
     return INITIAL_COURTS;
   }
@@ -1212,6 +1212,177 @@ export function getCourts(): Court[] {
 
 export function saveCourts(courts: Court[]): void {
   localStorage.setItem(STORAGE_KEYS.COURTS, JSON.stringify(courts));
+}
+
+function syncActiveSessionCourtCount(courtCount: number): void {
+  const activeId = getActiveSessionId();
+  const sessions = getSessions();
+  const idx = sessions.findIndex((s) => s.id === activeId);
+  if (idx >= 0) {
+    const safeCount = Math.max(1, Math.min(20, courtCount));
+    if (sessions[idx].courtCount !== safeCount) {
+      sessions[idx].courtCount = safeCount;
+      saveSessions(sessions);
+      void pushSession(sessions[idx]);
+    }
+  }
+}
+
+export function addArenaCourt(
+  name?: string,
+  arenaSubtitle?: string
+): { success: boolean; court?: Court; error?: string } {
+  const courts = [...getCourts()];
+  if (courts.length >= 20) {
+    return { success: false, error: 'Maximum of 20 arenas reached.' };
+  }
+  const usedIds = new Set(courts.map((c) => c.id));
+  let nextId = 1;
+  while (usedIds.has(nextId) && nextId <= 20) nextId++;
+  if (nextId > 20) {
+    return { success: false, error: 'No available court slot left (max 20).' };
+  }
+
+  const trimmedName = (name || '').trim().slice(0, 64);
+  const trimmedSubtitle = (arenaSubtitle || '').trim().slice(0, 64);
+  const newCourt: Court = {
+    id: nextId,
+    name: trimmedName || `Arena ${nextId}`,
+    arenaSubtitle: trimmedSubtitle || `Court ${nextId}`,
+    status: 'available',
+  };
+
+  courts.push(newCourt);
+  courts.sort((a, b) => a.id - b.id);
+  saveCourts(courts);
+  syncActiveSessionCourtCount(courts.length);
+  void pushCourt(newCourt);
+  return { success: true, court: newCourt };
+}
+
+export function updateArenaCourt(
+  courtId: number,
+  updates: { name?: string; arenaSubtitle?: string }
+): { success: boolean; court?: Court; error?: string } {
+  const courts = [...getCourts()];
+  const idx = courts.findIndex((c) => c.id === courtId);
+  if (idx < 0) return { success: false, error: 'Arena not found.' };
+
+  const nextName =
+    updates.name !== undefined ? updates.name.trim().slice(0, 64) : courts[idx].name;
+  if (!nextName) {
+    return { success: false, error: 'Arena name cannot be empty.' };
+  }
+  const nextSubtitle =
+    updates.arenaSubtitle !== undefined
+      ? updates.arenaSubtitle.trim().slice(0, 64) || `Court ${courtId}`
+      : courts[idx].arenaSubtitle || `Court ${courtId}`;
+
+  const updated: Court = {
+    ...courts[idx],
+    name: nextName,
+    arenaSubtitle: nextSubtitle,
+    currentMatch: courts[idx].currentMatch
+      ? { ...courts[idx].currentMatch!, courtName: nextName }
+      : undefined,
+  };
+  courts[idx] = updated;
+  saveCourts(courts);
+  void pushCourt(updated);
+  return { success: true, court: updated };
+}
+
+export function removeArenaCourt(courtId: number): { success: boolean; error?: string } {
+  const courts = [...getCourts()];
+  if (courts.length <= 1) {
+    return { success: false, error: 'At least 1 arena is required for The Reaping.' };
+  }
+  const target = courts.find((c) => c.id === courtId);
+  if (!target) {
+    return { success: false, error: 'Arena not found.' };
+  }
+  if (target.status === 'in_game' && target.currentMatch) {
+    return {
+      success: false,
+      error: `Cannot remove ${target.name} while a match is in progress. Finish the battle first.`,
+    };
+  }
+
+  const remaining = courts.filter((c) => c.id !== courtId);
+  saveCourts(remaining);
+  syncActiveSessionCourtCount(remaining.length);
+  void deleteCourtCloud(courtId);
+
+  // Detach any pre-ready staged matches targeting the removed court
+  const preReady = getPreReadyMatches();
+  let preReadyChanged = false;
+  preReady.forEach((m) => {
+    if (m.targetCourtId === courtId) {
+      m.targetCourtId = undefined;
+      preReadyChanged = true;
+      void pushPreReadyMatch(m);
+    }
+  });
+  if (preReadyChanged) savePreReadyMatches(preReady);
+
+  return { success: true };
+}
+
+export function setArenaCourtCount(targetCount: number): { success: boolean; error?: string } {
+  const safeTarget = Math.max(1, Math.min(20, Math.round(targetCount)));
+  const courts = [...getCourts()].sort((a, b) => a.id - b.id);
+  if (safeTarget === courts.length) return { success: true };
+
+  if (safeTarget > courts.length) {
+    const usedIds = new Set(courts.map((c) => c.id));
+    while (courts.length < safeTarget) {
+      let nextId = 1;
+      while (usedIds.has(nextId) && nextId <= 20) nextId++;
+      if (nextId > 20) break;
+      usedIds.add(nextId);
+      courts.push({
+        id: nextId,
+        name: `Arena ${nextId}`,
+        arenaSubtitle: `Court ${nextId}`,
+        status: 'available',
+      });
+    }
+    courts.sort((a, b) => a.id - b.id);
+    saveCourts(courts);
+    syncActiveSessionCourtCount(courts.length);
+    void pushAllCourts(courts);
+    return { success: true };
+  }
+
+  // Decreasing: remove highest-ID available courts first; never drop an active match
+  const removable = [...courts]
+    .filter((c) => !(c.status === 'in_game' && c.currentMatch))
+    .sort((a, b) => b.id - a.id);
+  const toRemoveCount = courts.length - safeTarget;
+  if (removable.length < toRemoveCount) {
+    return {
+      success: false,
+      error: `Cannot reduce to ${safeTarget} arena${safeTarget === 1 ? '' : 's'} while matches are still active.`,
+    };
+  }
+  const removeIds = new Set(removable.slice(0, toRemoveCount).map((c) => c.id));
+  const remaining = courts.filter((c) => !removeIds.has(c.id));
+  saveCourts(remaining);
+  syncActiveSessionCourtCount(remaining.length);
+  void pushAllCourts(remaining);
+
+  const preReady = getPreReadyMatches();
+  let preReadyChanged = false;
+  preReady.forEach((m) => {
+    if (m.targetCourtId && removeIds.has(m.targetCourtId)) {
+      m.targetCourtId = undefined;
+      preReadyChanged = true;
+      void pushPreReadyMatch(m);
+    }
+  });
+  if (preReadyChanged) savePreReadyMatches(preReady);
+
+  return { success: true };
 }
 
 // Match History
@@ -1223,12 +1394,9 @@ export function getMatchHistory(): CourtMatch[] {
     const list: CourtMatch[] = JSON.parse(stored);
     let changed = false;
     list.forEach((m) => {
-      if (m.courtId) {
-        const cleanName = `Arena ${m.courtId}`;
-        if (m.courtName !== cleanName) {
-          m.courtName = cleanName;
-          changed = true;
-        }
+      if (m.courtId && (!m.courtName || !m.courtName.trim())) {
+        m.courtName = `Arena ${m.courtId}`;
+        changed = true;
       }
     });
     if (changed) {
@@ -1483,26 +1651,36 @@ export function resolveAndEnterSessionByCodeOrQr(
   return { success: true, session: matched };
 }
 
-export function createEmptyCourts(courtCount: number = 4): Court[] {
-  const safeCount = Math.max(1, Math.min(20, Math.round(courtCount)));
+export function createEmptyCourts(courtCount: number = 4, customLabels?: string[]): Court[] {
+  const cleanedLabels = (customLabels || []).map((l) => l.trim().slice(0, 64)).filter(Boolean);
+  const safeCount =
+    cleanedLabels.length > 0
+      ? Math.max(1, Math.min(20, cleanedLabels.length))
+      : Math.max(1, Math.min(20, Math.round(courtCount)));
   return Array.from({ length: safeCount }, (_, idx) => {
     const id = idx + 1;
+    const customLabel = cleanedLabels[idx];
     return {
       id,
-      name: `Arena ${id}`,
-      arenaSubtitle: `Court ${id}`,
+      name: customLabel || `Arena ${id}`,
+      arenaSubtitle: customLabel ? `Booked Court ${id}` : `Court ${id}`,
       status: 'available',
     };
   });
 }
 
-export async function createNewSession(name: string, courtCount: number = 4): Promise<QueueSession> {
+export async function createNewSession(
+  name: string,
+  courtCount: number = 4,
+  customLabels?: string[]
+): Promise<QueueSession> {
   const id = `SHUTTLE-${Date.now().toString(36).toUpperCase()}`;
   const code = `SHUTTLE-${Math.floor(100 + Math.random() * 900)}`;
   const now = new Date();
   const dateIso = now.toISOString();
   const month = getManilaMonthKey(now);
-  const safeCourts = Math.max(1, Math.min(20, Math.round(courtCount)));
+  const emptyCourts = createEmptyCourts(courtCount, customLabels);
+  const safeCourts = emptyCourts.length;
 
   const qrCodeUrl = await generateSessionQrDataUrl(
     {
@@ -1533,7 +1711,6 @@ export async function createNewSession(name: string, courtCount: number = 4): Pr
 
   const oldQueueIds = getQueue().map((q) => q.playerId);
   const oldPreReadyIds = getPreReadyMatches().map((m) => m.id);
-  const emptyCourts = createEmptyCourts(safeCourts);
 
   const sessions = getSessions();
   // set others to inactive
