@@ -40,9 +40,9 @@ const INITIAL_SESSIONS: QueueSession[] = [
     isActive: false,
     status: 'completed',
     reapingStatus: 'closed',
-    totalMatchesPlayed: 12,
-    tributesPresent: ['p-katniss', 'p-peeta', 'p-finnick', 'p-johanna', 'p-haymitch', 'p-cato'],
-    attendedPlayerIds: ['p-katniss', 'p-peeta', 'p-finnick', 'p-johanna', 'p-haymitch', 'p-cato'],
+    totalMatchesPlayed: 0,
+    tributesPresent: [],
+    attendedPlayerIds: [],
   },
   {
     id: 'SHUTTLE-74-S2',
@@ -55,9 +55,9 @@ const INITIAL_SESSIONS: QueueSession[] = [
     isActive: false,
     status: 'completed',
     reapingStatus: 'closed',
-    totalMatchesPlayed: 14,
-    tributesPresent: ['p-katniss', 'p-peeta', 'p-finnick', 'p-johanna', 'p-rue', 'p-haymitch'],
-    attendedPlayerIds: ['p-katniss', 'p-peeta', 'p-finnick', 'p-johanna', 'p-rue', 'p-haymitch'],
+    totalMatchesPlayed: 0,
+    tributesPresent: [],
+    attendedPlayerIds: [],
   },
   {
     id: 'SHUTTLE-74-S3',
@@ -70,9 +70,9 @@ const INITIAL_SESSIONS: QueueSession[] = [
     isActive: false,
     status: 'completed',
     reapingStatus: 'closed',
-    totalMatchesPlayed: 10,
-    tributesPresent: ['p-katniss', 'p-peeta', 'p-finnick', 'p-johanna', 'p-haymitch'],
-    attendedPlayerIds: ['p-katniss', 'p-peeta', 'p-finnick', 'p-johanna', 'p-haymitch'],
+    totalMatchesPlayed: 0,
+    tributesPresent: [],
+    attendedPlayerIds: [],
   },
   {
     id: 'SHUTTLE-75-QUARTER',
@@ -85,325 +85,26 @@ const INITIAL_SESSIONS: QueueSession[] = [
     isActive: true,
     status: 'active',
     reapingStatus: 'open',
-    totalMatchesPlayed: 5,
-    tributesPresent: ['p-katniss', 'p-peeta', 'p-finnick', 'p-johanna', 'p-haymitch', 'p-rue', 'p-cato', 'p-glimmer'],
-    attendedPlayerIds: ['p-katniss', 'p-peeta', 'p-finnick', 'p-johanna', 'p-haymitch', 'p-rue', 'p-cato', 'p-glimmer'],
+    totalMatchesPlayed: 0,
+    tributesPresent: [],
+    attendedPlayerIds: [],
   },
 ];
 
-const INITIAL_PLAYERS: Player[] = [
-  {
-    id: 'p-katniss',
-    name: 'Katniss Everdeen',
-    district: 'District 5',
-    category: 'Advance',
-    avatarUrl: createTributeSvgAvatar('Katniss Everdeen', 0),
-    bio: 'Pinpoint cross-court smashes and relentless back-court recovery. Never misses a crucial line call.',
-    isProfilePublic: true,
-    stats: {
-      totalGames: 16,
-      totalWins: 13,
-      totalLoses: 3,
-      winRate: (13 / 16) * 100,
-      pointsFor: 318,
-      pointsAgainst: 276,
-      pointDiff: 42,
-      avgPointDiff: 42 / 16,
-    },
-    sessionStats: {
-      'SHUTTLE-74-S1': { totalGames: 5, totalWins: 4, totalLoses: 1, winRate: 80, pointsFor: 99, pointsAgainst: 87, pointDiff: 12, avgPointDiff: 12 / 5 },
-      'SHUTTLE-74-S2': { totalGames: 5, totalWins: 4, totalLoses: 1, winRate: 80, pointsFor: 99, pointsAgainst: 87, pointDiff: 12, avgPointDiff: 12 / 5 },
-      'SHUTTLE-74-S3': { totalGames: 3, totalWins: 3, totalLoses: 0, winRate: 100, pointsFor: 63, pointsAgainst: 49, pointDiff: 14, avgPointDiff: 14 / 3 },
-      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: (2 / 3) * 100, pointsFor: 57, pointsAgainst: 53, pointDiff: 4, avgPointDiff: 4 / 3 },
-    },
-    sponsorGifts: {
-      Smash: 9,
-      Recovery: 11,
-      'Low Serve': 7,
-      Overhead: 8,
-      'Net Kill': 6,
-      Footwork: 5,
-      Strategy: 8,
-      'Fair Play': 9,
-      Patience: 7,
-      Teamwork: 6,
-    },
-    sessionsJoined: ['SHUTTLE-74-S1', 'SHUTTLE-74-S2', 'SHUTTLE-74-S3', 'SHUTTLE-75-QUARTER'],
-  },
-  {
-    id: 'p-peeta',
-    name: 'Peeta Mellark',
-    district: 'District 4',
-    category: 'Intermediate',
-    avatarUrl: createTributeSvgAvatar('Peeta Mellark', 1),
-    bio: 'Steady doubles anchor known for deceptive net drops, supportive communication, and clutch saves.',
-    isProfilePublic: true,
-    stats: {
-      totalGames: 14,
-      totalWins: 10,
-      totalLoses: 4,
-      winRate: (10 / 14) * 100,
-      pointsFor: 274,
-      pointsAgainst: 250,
-      pointDiff: 24,
-      avgPointDiff: 24 / 14,
-    },
-    sessionStats: {
-      'SHUTTLE-74-S1': { totalGames: 4, totalWins: 2, totalLoses: 2, winRate: 50, pointsFor: 76, pointsAgainst: 74, pointDiff: 2, avgPointDiff: 2 / 4 },
-      'SHUTTLE-74-S2': { totalGames: 4, totalWins: 3, totalLoses: 1, winRate: 75, pointsFor: 79, pointsAgainst: 70, pointDiff: 9, avgPointDiff: 9 / 4 },
-      'SHUTTLE-74-S3': { totalGames: 3, totalWins: 3, totalLoses: 0, winRate: 100, pointsFor: 63, pointsAgainst: 52, pointDiff: 11, avgPointDiff: 11 / 3 },
-      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: (2 / 3) * 100, pointsFor: 56, pointsAgainst: 54, pointDiff: 2, avgPointDiff: 2 / 3 },
-    },
-    sponsorGifts: {
-      Drop: 6,
-      'Net Shot': 8,
-      Drive: 5,
-      Teamwork: 12,
-      Positivity: 10,
-      'Fair Play': 8,
-      Cheerleader: 5,
-    },
-    sessionsJoined: ['SHUTTLE-74-S1', 'SHUTTLE-74-S2', 'SHUTTLE-74-S3', 'SHUTTLE-75-QUARTER'],
-  },
-  {
-    id: 'p-finnick',
-    name: 'Finnick Odair',
-    district: 'District 5',
-    category: 'Advance',
-    avatarUrl: createTributeSvgAvatar('Finnick Odair', 2),
-    bio: 'Lightning-fast net kills and razor-sharp flick serves. Thrives in fast flat-drive exchanges.',
-    isProfilePublic: true,
-    stats: {
-      totalGames: 15,
-      totalWins: 12,
-      totalLoses: 3,
-      winRate: (12 / 15) * 100,
-      pointsFor: 299,
-      pointsAgainst: 261,
-      pointDiff: 38,
-      avgPointDiff: 38 / 15,
-    },
-    sessionStats: {
-      'SHUTTLE-74-S1': { totalGames: 4, totalWins: 3, totalLoses: 1, winRate: 75, pointsFor: 79, pointsAgainst: 69, pointDiff: 10, avgPointDiff: 10 / 4 },
-      'SHUTTLE-74-S2': { totalGames: 5, totalWins: 4, totalLoses: 1, winRate: 80, pointsFor: 99, pointsAgainst: 85, pointDiff: 14, avgPointDiff: 14 / 5 },
-      'SHUTTLE-74-S3': { totalGames: 3, totalWins: 3, totalLoses: 0, winRate: 100, pointsFor: 63, pointsAgainst: 51, pointDiff: 12, avgPointDiff: 12 / 3 },
-      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: (2 / 3) * 100, pointsFor: 58, pointsAgainst: 56, pointDiff: 2, avgPointDiff: 2 / 3 },
-    },
-    sponsorGifts: {
-      'Net Kill': 10,
-      Drive: 8,
-      Slice: 6,
-      'Flick Serve': 6,
-      Style: 14,
-      Entertainer: 9,
-      Strategy: 7,
-    },
-    sessionsJoined: ['SHUTTLE-74-S1', 'SHUTTLE-74-S2', 'SHUTTLE-74-S3', 'SHUTTLE-75-QUARTER'],
-  },
-  {
-    id: 'p-johanna',
-    name: 'Johanna Mason',
-    district: 'District 4',
-    category: 'Intermediate',
-    avatarUrl: createTributeSvgAvatar('Johanna Mason', 3),
-    bio: 'Fearless left-wing attacker with crisp backhand clears and fearless front-court pressure.',
-    isProfilePublic: true,
-    stats: {
-      totalGames: 13,
-      totalWins: 9,
-      totalLoses: 4,
-      winRate: (9 / 13) * 100,
-      pointsFor: 255,
-      pointsAgainst: 237,
-      pointDiff: 18,
-      avgPointDiff: 18 / 13,
-    },
-    sessionStats: {
-      'SHUTTLE-74-S1': { totalGames: 4, totalWins: 2, totalLoses: 2, winRate: 50, pointsFor: 75, pointsAgainst: 73, pointDiff: 2, avgPointDiff: 2 / 4 },
-      'SHUTTLE-74-S2': { totalGames: 4, totalWins: 3, totalLoses: 1, winRate: 75, pointsFor: 78, pointsAgainst: 71, pointDiff: 7, avgPointDiff: 7 / 4 },
-      'SHUTTLE-74-S3': { totalGames: 2, totalWins: 2, totalLoses: 0, winRate: 100, pointsFor: 42, pointsAgainst: 35, pointDiff: 7, avgPointDiff: 7 / 2 },
-      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: (2 / 3) * 100, pointsFor: 60, pointsAgainst: 58, pointDiff: 2, avgPointDiff: 2 / 3 },
-    },
-    sponsorGifts: {
-      'Backhand Clear': 8,
-      Clear: 7,
-      Recovery: 5,
-      Overhead: 6,
-      Strategy: 6,
-      Organizer: 5,
-      'Fair Play': 6,
-    },
-    sessionsJoined: ['SHUTTLE-74-S1', 'SHUTTLE-74-S2', 'SHUTTLE-74-S3', 'SHUTTLE-75-QUARTER'],
-  },
-  {
-    id: 'p-haymitch',
-    name: 'Haymitch Abernathy',
-    district: 'District 5',
-    category: 'Advance',
-    avatarUrl: createTributeSvgAvatar('Haymitch Abernathy', 0),
-    bio: 'Veteran tactician who controls tempo with high defensive lifts and calm late-game placement.',
-    isProfilePublic: true,
-    stats: {
-      totalGames: 12,
-      totalWins: 8,
-      totalLoses: 4,
-      winRate: (8 / 12) * 100,
-      pointsFor: 236,
-      pointsAgainst: 222,
-      pointDiff: 14,
-      avgPointDiff: 14 / 12,
-    },
-    sessionStats: {
-      'SHUTTLE-74-S1': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: (2 / 3) * 100, pointsFor: 59, pointsAgainst: 55, pointDiff: 4, avgPointDiff: 4 / 3 },
-      'SHUTTLE-74-S2': { totalGames: 4, totalWins: 2, totalLoses: 2, winRate: 50, pointsFor: 77, pointsAgainst: 74, pointDiff: 3, avgPointDiff: 3 / 4 },
-      'SHUTTLE-74-S3': { totalGames: 2, totalWins: 2, totalLoses: 0, winRate: 100, pointsFor: 42, pointsAgainst: 37, pointDiff: 5, avgPointDiff: 5 / 2 },
-      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: (2 / 3) * 100, pointsFor: 58, pointsAgainst: 56, pointDiff: 2, avgPointDiff: 2 / 3 },
-    },
-    sponsorGifts: {
-      Recovery: 9,
-      Smash: 7,
-      Lift: 5,
-      Strategy: 11,
-      Patience: 8,
-    },
-    sessionsJoined: ['SHUTTLE-74-S1', 'SHUTTLE-74-S2', 'SHUTTLE-74-S3', 'SHUTTLE-75-QUARTER'],
-  },
-  {
-    id: 'p-rue',
-    name: 'Rue',
-    district: 'District 3',
-    category: 'Lower Intermediate',
-    avatarUrl: createTributeSvgAvatar('Rue', 4),
-    bio: 'Agile court mover covering every corner effortlessly with soft drops and upbeat spirit.',
-    isProfilePublic: true,
-    stats: {
-      totalGames: 8,
-      totalWins: 5,
-      totalLoses: 3,
-      winRate: (5 / 8) * 100,
-      pointsFor: 156,
-      pointsAgainst: 150,
-      pointDiff: 6,
-      avgPointDiff: 6 / 8,
-    },
-    sessionStats: {
-      'SHUTTLE-74-S2': { totalGames: 5, totalWins: 3, totalLoses: 2, winRate: 60, pointsFor: 98, pointsAgainst: 94, pointDiff: 4, avgPointDiff: 4 / 5 },
-      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: (2 / 3) * 100, pointsFor: 58, pointsAgainst: 56, pointDiff: 2, avgPointDiff: 2 / 3 },
-    },
-    sponsorGifts: {
-      Footwork: 8,
-      Drop: 6,
-      Positivity: 11,
-      Cheerleader: 9,
-      'Fair Play': 6,
-    },
-    sessionsJoined: ['SHUTTLE-74-S2', 'SHUTTLE-75-QUARTER'],
-  },
-  {
-    id: 'p-cato',
-    name: 'Cato',
-    district: 'District 5',
-    category: 'Advance',
-    avatarUrl: createTributeSvgAvatar('Cato', 3),
-    bio: 'Powerhouse smasher from the rear court who turns every loose lift into an instant point.',
-    isProfilePublic: true,
-    stats: {
-      totalGames: 7,
-      totalWins: 5,
-      totalLoses: 2,
-      winRate: (5 / 7) * 100,
-      pointsFor: 141,
-      pointsAgainst: 122,
-      pointDiff: 19,
-      avgPointDiff: 19 / 7,
-    },
-    sessionStats: {
-      'SHUTTLE-74-S1': { totalGames: 4, totalWins: 3, totalLoses: 1, winRate: 75, pointsFor: 81, pointsAgainst: 70, pointDiff: 11, avgPointDiff: 11 / 4 },
-      'SHUTTLE-75-QUARTER': { totalGames: 3, totalWins: 2, totalLoses: 1, winRate: (2 / 3) * 100, pointsFor: 60, pointsAgainst: 52, pointDiff: 8, avgPointDiff: 8 / 3 },
-    },
-    sponsorGifts: {
-      Smash: 9,
-      'Net Kill': 7,
-      Overhead: 7,
-      Drive: 6,
-      Style: 4,
-      Strategy: 3,
-    },
-    sessionsJoined: ['SHUTTLE-74-S1', 'SHUTTLE-75-QUARTER'],
-  },
-  {
-    id: 'p-glimmer',
-    name: 'Glimmer Belcourt',
-    district: 'District 2',
-    category: 'Beginner',
-    avatarUrl: createTributeSvgAvatar('Glimmer Belcourt', 1),
-    bio: 'Focused on tight low serves and stylish rallying while climbing through District 2.',
-    isProfilePublic: true,
-    stats: {
-      totalGames: 5,
-      totalWins: 2,
-      totalLoses: 3,
-      winRate: (2 / 5) * 100,
-      pointsFor: 89,
-      pointsAgainst: 97,
-      pointDiff: -8,
-      avgPointDiff: -8 / 5,
-    },
-    sessionStats: {
-      'SHUTTLE-75-QUARTER': { totalGames: 5, totalWins: 2, totalLoses: 3, winRate: 40, pointsFor: 89, pointsAgainst: 97, pointDiff: -8, avgPointDiff: -8 / 5 },
-    },
-    sponsorGifts: {
-      'Low Serve': 4,
-      Drop: 3,
-      Style: 7,
-      Positivity: 4,
-    },
-    sessionsJoined: ['SHUTTLE-75-QUARTER'],
-  },
-  {
-    id: 'p-cinna',
-    name: 'Cinna',
-    district: 'District 1',
-    category: 'Newbie',
-    avatarUrl: createTributeSvgAvatar('Cinna', 5),
-    bio: 'Fresh into The Reaping with clean clears, sharp court style, and endless enthusiasm.',
-    isProfilePublic: true,
-    stats: {
-      totalGames: 4,
-      totalWins: 2,
-      totalLoses: 2,
-      winRate: 50,
-      pointsFor: 76,
-      pointsAgainst: 78,
-      pointDiff: -2,
-      avgPointDiff: -2 / 4,
-    },
-    sessionStats: {
-      'SHUTTLE-75-QUARTER': { totalGames: 4, totalWins: 2, totalLoses: 2, winRate: 50, pointsFor: 76, pointsAgainst: 78, pointDiff: -2, avgPointDiff: -2 / 4 },
-    },
-    sponsorGifts: {
-      'Low Serve': 3,
-      Clear: 2,
-      Style: 8,
-      Positivity: 6,
-      Organizer: 5,
-    },
-    sessionsJoined: ['SHUTTLE-75-QUARTER'],
-  },
-];
+const INITIAL_PLAYERS: Player[] = [];
 
 const INITIAL_COURTS: Court[] = [
   {
     id: 1,
     name: 'Arena 1',
     arenaSubtitle: 'Court 1',
-    status: 'in_game',
+    status: 'available',
   },
   {
     id: 2,
     name: 'Arena 2',
     arenaSubtitle: 'Court 2',
-    status: 'in_game',
+    status: 'available',
   },
   {
     id: 3,
@@ -431,6 +132,8 @@ const STORAGE_KEYS = {
   MATCH_HISTORY: 'shuttle_games_match_history',
   GAMEMAKER_AUTH: 'shuttle_games_gamemaker_auth',
   PRE_READY_MATCHES: 'shuttle_games_pre_ready_matches',
+  PENDING_QR_PAYLOAD: 'shuttle_games_pending_qr_payload',
+  CLEAN_USERS_MIGRATION: 'shuttle_games_users_cleared_v1',
 };
 
 const LEGACY_SKILL_MAP: Record<string, string> = {
@@ -456,8 +159,40 @@ function migrateGiftRecord(record?: Record<string, number>): { migrated: Record<
 export async function initializeStorage(): Promise<void> {
   if (typeof window === 'undefined') return;
 
+  // One-time cleanup: remove all previously seeded/registered accounts, credentials,
+  // active queue entries, live matches, and session attendee lists.
+  // Once flagged, all newly registered users are preserved permanently across all sessions.
+  if (!localStorage.getItem(STORAGE_KEYS.CLEAN_USERS_MIGRATION)) {
+    localStorage.setItem(STORAGE_KEYS.PLAYERS, JSON.stringify([]));
+    localStorage.setItem(STORAGE_KEYS.TRIBUTE_CREDENTIALS, JSON.stringify({}));
+    localStorage.removeItem(STORAGE_KEYS.CURRENT_PLAYER_ID);
+    localStorage.removeItem(STORAGE_KEYS.ENTERED_SESSION_ID);
+    localStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify([]));
+    localStorage.setItem(STORAGE_KEYS.COURTS, JSON.stringify(INITIAL_COURTS));
+    localStorage.setItem(STORAGE_KEYS.PRE_READY_MATCHES, JSON.stringify([]));
+    localStorage.setItem(STORAGE_KEYS.MATCH_HISTORY, JSON.stringify([]));
+
+    const existingSessionsRaw = localStorage.getItem(STORAGE_KEYS.SESSIONS);
+    if (existingSessionsRaw) {
+      try {
+        const parsedSessions: QueueSession[] = JSON.parse(existingSessionsRaw);
+        const cleanedSessions = parsedSessions.map((sess) => ({
+          ...sess,
+          totalMatchesPlayed: 0,
+          tributesPresent: [],
+          attendedPlayerIds: [],
+        }));
+        localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(cleanedSessions));
+      } catch {
+        localStorage.removeItem(STORAGE_KEYS.SESSIONS);
+      }
+    }
+
+    localStorage.setItem(STORAGE_KEYS.CLEAN_USERS_MIGRATION, '1');
+  }
+
   if (!localStorage.getItem(STORAGE_KEYS.PLAYERS)) {
-    localStorage.setItem(STORAGE_KEYS.PLAYERS, JSON.stringify(INITIAL_PLAYERS));
+    localStorage.setItem(STORAGE_KEYS.PLAYERS, JSON.stringify([]));
   }
 
   if (!localStorage.getItem(STORAGE_KEYS.SESSIONS)) {
@@ -691,74 +426,11 @@ export async function initializeStorage(): Promise<void> {
   }
 
   if (!localStorage.getItem(STORAGE_KEYS.COURTS)) {
-    const players = getTributes();
-    const katniss = players.find((p) => p.id === 'p-katniss') || players[0];
-    const peeta = players.find((p) => p.id === 'p-peeta') || players[1];
-    const finnick = players.find((p) => p.id === 'p-finnick') || players[2];
-    const johanna = players.find((p) => p.id === 'p-johanna') || players[3];
-
-    const match1: CourtMatch = {
-      id: 'match-live-1',
-      sessionId: 'SHUTTLE-75-QUARTER',
-      courtId: 1,
-      courtName: 'Arena 1',
-      startTime: Date.now() - 1000 * 60 * 11, // 11 mins ago
-      team1: {
-        player1: katniss,
-        player2: peeta,
-      },
-      team2: {
-        player1: finnick,
-        player2: johanna,
-      },
-      kudosSubmittedBy: [],
-    };
-
-    const haymitch = players.find((p) => p.id === 'p-haymitch') || players[4];
-    const cato = players.find((p) => p.id === 'p-cato') || players[6];
-    const rue = players.find((p) => p.id === 'p-rue') || players[5];
-    const glimmer = players.find((p) => p.id === 'p-glimmer') || players[7];
-
-    const match2: CourtMatch = {
-      id: 'match-live-2',
-      sessionId: 'SHUTTLE-75-QUARTER',
-      courtId: 2,
-      courtName: 'Arena 2',
-      startTime: Date.now() - 1000 * 60 * 6, // 6 mins ago
-      team1: {
-        player1: haymitch,
-        player2: rue,
-      },
-      team2: {
-        player1: cato,
-        player2: glimmer,
-      },
-      kudosSubmittedBy: [],
-    };
-
-    const initialCourts = [...INITIAL_COURTS];
-    initialCourts[0].currentMatch = match1;
-    initialCourts[1].currentMatch = match2;
-
-    localStorage.setItem(STORAGE_KEYS.COURTS, JSON.stringify(initialCourts));
+    localStorage.setItem(STORAGE_KEYS.COURTS, JSON.stringify(INITIAL_COURTS));
   }
 
   if (!localStorage.getItem(STORAGE_KEYS.QUEUE)) {
-    const players = getTributes();
-    const cinna = players.find((p) => p.id === 'p-cinna');
-    // Seed Cinna in queue waiting
-    const initialQueue: QueueEntry[] = [
-      {
-        id: 'q-entry-1',
-        playerId: 'p-cinna',
-        playerName: 'Cinna',
-        playerCategory: 'Newbie',
-        playerDistrict: 'District 1',
-        avatarUrl: cinna?.avatarUrl || createTributeSvgAvatar('Cinna', 5),
-        joinedAt: Date.now() - 1000 * 60 * 4,
-      },
-    ];
-    localStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify(initialQueue));
+    localStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify([]));
   }
 }
 
@@ -802,6 +474,43 @@ export function setEnteredReapingSessionId(sessionId: string | null): void {
     localStorage.setItem(STORAGE_KEYS.ENTERED_SESSION_ID, sessionId);
   } else {
     localStorage.removeItem(STORAGE_KEYS.ENTERED_SESSION_ID);
+  }
+}
+
+export function getPendingQrPayload(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return sessionStorage.getItem(STORAGE_KEYS.PENDING_QR_PAYLOAD);
+  } catch {
+    return null;
+  }
+}
+
+export function setPendingQrPayload(payload: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (payload) {
+      sessionStorage.setItem(STORAGE_KEYS.PENDING_QR_PAYLOAD, payload);
+    } else {
+      sessionStorage.removeItem(STORAGE_KEYS.PENDING_QR_PAYLOAD);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function extractQrSessionLabel(rawPayload?: string | null): string | null {
+  if (!rawPayload) return null;
+  try {
+    const parsed = rawPayload.startsWith('http')
+      ? new URL(rawPayload)
+      : new URL(rawPayload, window.location.origin);
+    const name = parsed.searchParams.get('name')?.trim();
+    const code = parsed.searchParams.get('code')?.trim();
+    const session = parsed.searchParams.get('session')?.trim();
+    return name || code || session || null;
+  } catch {
+    return rawPayload.trim() || null;
   }
 }
 

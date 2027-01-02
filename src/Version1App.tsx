@@ -37,6 +37,9 @@ import {
   getEnteredReapingSessionId,
   signOutCurrentPlayer,
   resolveAndEnterSessionByCodeOrQr,
+  getPendingQrPayload,
+  setPendingQrPayload,
+  extractQrSessionLabel,
 } from './utils/storage';
 import { getCurrentManilaMonthKey, getManilaMonthKey } from './utils/ranking';
 import {
@@ -205,9 +208,13 @@ export const Version1App: React.FC<Version1AppProps> = ({
       // Check if URL has session query parameter (e.g. phone camera scanned QR)
       const params = new URLSearchParams(window.location.search);
       const urlSession = params.get('session');
+      const fullUrlPayload = urlSession ? window.location.href : getPendingQrPayload();
       if (urlSession) {
-        const fullUrlPayload = window.location.href;
-        setPendingUrlSessionId(urlSession);
+        setPendingQrPayload(window.location.href);
+      }
+      if (fullUrlPayload) {
+        const displayLabel = extractQrSessionLabel(fullUrlPayload) || urlSession;
+        setPendingUrlSessionId(displayLabel);
         setPendingUrlPayload(fullUrlPayload);
         const existingPlayer = getCurrentPlayer();
         if (existingPlayer) {
@@ -215,7 +222,10 @@ export const Version1App: React.FC<Version1AppProps> = ({
           if (res.success) {
             setPendingUrlSessionId(null);
             setPendingUrlPayload(null);
-            window.history.replaceState({}, '', window.location.pathname);
+            setPendingQrPayload(null);
+            if (urlSession) {
+              window.history.replaceState({}, '', window.location.pathname);
+            }
           }
         }
       }
@@ -289,17 +299,19 @@ export const Version1App: React.FC<Version1AppProps> = ({
 
   const handleLandingAuthenticated = (player: Player) => {
     setCurrentPlayer(player);
-    if (pendingUrlPayload || pendingUrlSessionId) {
-      const res = resolveAndEnterSessionByCodeOrQr(
-        pendingUrlPayload || pendingUrlSessionId || '',
-        player.id
-      );
+    const payloadToEnter = pendingUrlPayload || getPendingQrPayload() || pendingUrlSessionId;
+    if (payloadToEnter) {
+      const res = resolveAndEnterSessionByCodeOrQr(payloadToEnter, player.id);
       if (res.success && res.session) {
         setEnteredSessionId(res.session.id);
+        setActiveSession(res.session);
         setPendingUrlSessionId(null);
         setPendingUrlPayload(null);
+        setPendingQrPayload(null);
         setActiveTab('queue');
-        window.history.replaceState({}, '', window.location.pathname);
+        if (window.location.search) {
+          window.history.replaceState({}, '', window.location.pathname);
+        }
       }
     }
     refreshData();
@@ -307,8 +319,10 @@ export const Version1App: React.FC<Version1AppProps> = ({
 
   const handleSessionEntered = (sess: QueueSession) => {
     setEnteredSessionId(sess.id);
+    setActiveSession(sess);
     setPendingUrlSessionId(null);
     setPendingUrlPayload(null);
+    setPendingQrPayload(null);
     setActiveTab('queue');
     refreshData();
   };

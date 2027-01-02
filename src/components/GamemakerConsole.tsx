@@ -61,6 +61,7 @@ import {
   getTributeCredentialInfoMap,
   resetTributePasswordByGamemaker,
   deleteTributeAccountByGamemaker,
+  buildSessionShareUrl,
 } from '../utils/storage';
 import {
   MINIMUM_MONTHLY_SESSIONS,
@@ -174,7 +175,7 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
   const availableCourts = courts.filter((c) => c.status === 'available');
 
   const handleCopyLink = () => {
-    const url = `${window.location.origin}/?session=${activeSession.id}`;
+    const url = buildSessionShareUrl(activeSession);
     navigator.clipboard.writeText(url).then(() => {
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);
@@ -1811,8 +1812,8 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
               All Registered Players ({allTributes.length})
             </h3>
             <p className="text-xs sm:text-sm text-stone-600 dark:text-neutral-400">
-              View every player registered on the website, reset forgotten passwords, or delete
-              accounts.
+              Always shows every user registered on the website regardless of session. Reset
+              forgotten passwords or delete accounts anytime.
             </p>
           </div>
 
@@ -1873,8 +1874,17 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
         </div>
 
         {filteredRegisteredPlayers.length === 0 ? (
-          <div className="py-8 text-center text-sm text-stone-500 dark:text-neutral-500 border border-dashed border-stone-300 dark:border-neutral-800 rounded-xl">
-            No registered players match your search.
+          <div className="py-8 px-4 text-center text-sm text-stone-500 dark:text-neutral-400 border border-dashed border-stone-300 dark:border-neutral-800 rounded-xl space-y-1">
+            <p className="font-semibold text-stone-700 dark:text-neutral-200">
+              {allTributes.length === 0
+                ? 'No registered users yet'
+                : 'No registered users match your search'}
+            </p>
+            <p className="text-xs sm:text-sm">
+              {allTributes.length === 0
+                ? 'Every account that signs up will appear here permanently, regardless of session.'
+                : 'Try adjusting your search or skill category filter.'}
+            </p>
           </div>
         ) : (
           <div className="space-y-2.5">
@@ -1926,6 +1936,11 @@ export const GamemakerConsole: React.FC<GamemakerConsoleProps> = ({
                         <span>·</span>
                         <span className="font-mono tabular-nums">
                           {player.stats.totalGames}G · {player.stats.totalWins}W/{player.stats.totalLoses}L ({formatWinRate(player.stats)})
+                        </span>
+                        <span>·</span>
+                        <span className="font-mono tabular-nums">
+                          {player.sessionsJoined?.length || 0}{' '}
+                          {(player.sessionsJoined?.length || 0) === 1 ? 'session' : 'sessions'}
                         </span>
                       </div>
                     </div>

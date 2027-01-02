@@ -168,10 +168,11 @@ export const LandingGate: React.FC<LandingGateProps> = ({
       <main id="top" className="flex-1">
         {/* Pending QR Notice when arriving via phone camera link */}
         {pendingQrSessionId && (
-          <div className="bg-amber-400 text-black px-4 py-2.5 text-center text-xs font-semibold">
-            <span className="inline-flex items-center gap-1.5">
+          <div className="bg-amber-400 text-black px-4 py-2.5 text-center text-xs sm:text-sm font-semibold">
+            <span className="inline-flex items-center justify-center gap-1.5 flex-wrap">
               <QrCode className="w-4 h-4 shrink-0" />
-              Reaping QR code scanned. Sign in or sign up below to enter the session directly.
+              Reaping QR code scanned for <strong>{pendingQrSessionId}</strong>. Sign in or sign up
+              below to enter this session directly.
             </span>
           </div>
         )}
