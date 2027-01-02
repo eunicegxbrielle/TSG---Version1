@@ -211,6 +211,20 @@ export async function signInWithGoogle(): Promise<{
         error: 'Pop-up was blocked by your browser. Please allow pop-ups and try again.',
       };
     }
+    if (code === 'auth/unauthorized-domain') {
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+      return {
+        success: false,
+        error: `This domain (${host}) is not authorized in Firebase Authentication yet. Add "${host}" under Firebase Console → Authentication → Settings → Authorized domains, then try again.`,
+      };
+    }
+    if (code === 'auth/operation-not-allowed') {
+      return {
+        success: false,
+        error:
+          'Google Sign-In is disabled in Firebase Console. Enable Google under Authentication → Sign-in method, then try again.',
+      };
+    }
     return {
       success: false,
       error:
