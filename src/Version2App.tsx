@@ -663,7 +663,20 @@ export const Version2App: React.FC<Version2AppProps> = ({
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-3 text-[11px]">
+          <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] font-mono">
+            <a
+              href="/privacy.html"
+              className="min-h-[36px] inline-flex items-center px-1 text-stone-600 dark:text-neutral-400 hover:text-amber-700 dark:hover:text-amber-300 transition-colors"
+            >
+              Privacy
+            </a>
+            <a
+              href="/terms.html"
+              className="min-h-[36px] inline-flex items-center px-1 text-stone-600 dark:text-neutral-400 hover:text-amber-700 dark:hover:text-amber-300 transition-colors"
+            >
+              Terms
+            </a>
+            <span aria-hidden="true" className="text-stone-300 dark:text-neutral-700">·</span>
             <button
               type="button"
               onClick={() => setIsGamemakerAuthModalOpen(true)}

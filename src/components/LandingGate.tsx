@@ -575,13 +575,28 @@ export const LandingGate: React.FC<LandingGateProps> = ({
           <span className="font-cinzel font-bold tracking-widest text-amber-700 dark:text-amber-500">
             THE SHUTTLE GAMES
           </span>
-          <button
-            type="button"
-            onClick={onOpenGamemakerAuthModal}
-            className="min-h-[36px] px-2 text-stone-600 dark:text-neutral-400 hover:text-amber-700 dark:hover:text-amber-300 font-mono transition-colors"
-          >
-            Gamemaker Portal
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-mono text-[11px]">
+            <a
+              href="/privacy.html"
+              className="min-h-[36px] inline-flex items-center px-1 text-stone-600 dark:text-neutral-400 hover:text-amber-700 dark:hover:text-amber-300 transition-colors"
+            >
+              Privacy Policy
+            </a>
+            <a
+              href="/terms.html"
+              className="min-h-[36px] inline-flex items-center px-1 text-stone-600 dark:text-neutral-400 hover:text-amber-700 dark:hover:text-amber-300 transition-colors"
+            >
+              Terms of Service
+            </a>
+            <span aria-hidden="true" className="text-stone-300 dark:text-neutral-700">·</span>
+            <button
+              type="button"
+              onClick={onOpenGamemakerAuthModal}
+              className="min-h-[36px] px-2 text-stone-600 dark:text-neutral-400 hover:text-amber-700 dark:hover:text-amber-300 font-mono transition-colors"
+            >
+              Gamemaker Portal
+            </button>
+          </div>
         </div>
       </footer>
     </div>
